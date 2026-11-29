@@ -65,7 +65,7 @@
       <div class="row" style="gap:6px">
         <span class="chip" id="doorChip">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4a1 1 0 0 1 1-1h9l3 2v16"/><path d="M3 21h18"/><circle cx="14" cy="12" r="1"/></svg>
-          <span>Tür –</span>
+          <span id="doorText">Tür –</span>
         </span>
         <span class="chip" id="armChip">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/></svg>
@@ -95,7 +95,7 @@
             <span id="istLabel" style="font-size:13px; font-weight:500; color:var(--muted); letter-spacing:1.5px">IST</span>
             <span class="num" id="istWrap" style="font-size:74px; font-weight:600; line-height:1; color:var(--big)"><span id="ist">–</span><span style="font-size:.45em; vertical-align:top; color:var(--light)">°</span></span>
             <span id="sollLine" style="font-size:16px; color:var(--light); font-weight:500">Ziel <span id="soll">–</span> °C</span>
-            <span id="heatIn" style="margin-top:6px; font-size:14px; font-weight:600; color:var(--muted)">Ofen aus</span>
+            <span id="heatIn" style="margin-top:6px; font-size:14px; font-weight:600; color:var(--muted)">&nbsp;</span>
           </div>
         </div>
         <button class="round" id="tUp" style="width:56px; height:56px; z-index:2" aria-label="Zieltemperatur erhöhen" onclick="sxSoll(1)">
@@ -104,23 +104,24 @@
       </div>
 
       <!-- Feuchte-Ring (nur Dampf) -->
-      <div id="humRingBlock" class="row hidden" style="gap:10px">
-        <button class="round" style="width:56px; height:56px" aria-label="Feuchte verringern" onclick="sxFeuchte(-1)">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+      <div id="humRingBlock" class="row hidden" style="gap:0; position:relative">
+        <button class="round" style="position:absolute; left:0; bottom:0; width:52px; height:52px; z-index:2" aria-label="Feuchte verringern" onclick="sxFeuchte(-1)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
         </button>
-        <div style="position:relative; width:190px; height:190px">
-          <svg width="190" height="190" viewBox="0 0 300 300" role="img" aria-label="Feuchteanzeige">
+        <div style="position:relative; width:240px; height:240px">
+          <svg width="100%" height="100%" viewBox="0 0 300 300" role="img" aria-label="Feuchteanzeige">
             <circle cx="150" cy="150" r="118" fill="none" stroke="var(--track)" stroke-width="16" stroke-linecap="round" stroke-dasharray="556 742" transform="rotate(135 150 150)"/>
             <circle id="humRing" cx="150" cy="150" r="118" fill="none" stroke="var(--idle)" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 742" transform="rotate(135 150 150)"/>
           </svg>
           <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px">
-            <span style="font-size:12px; font-weight:500; color:var(--muted); letter-spacing:1.5px">FEUCHTE</span>
-            <span class="num" id="humBig" style="font-size:62px; font-weight:600; line-height:1; color:var(--big)">–</span>
-            <span style="font-size:14px; color:var(--humText); font-weight:500">von 10</span>
+            <span style="font-size:13px; font-weight:500; color:var(--muted); letter-spacing:1.5px">FEUCHTE</span>
+            <span class="num" id="humBig" style="font-size:76px; font-weight:600; line-height:1; color:var(--big)">–</span>
+            <span style="font-size:15px; color:var(--humText); font-weight:500">von 10</span>
+            <span id="vapIn" style="margin-top:6px; font-size:13px; font-weight:600; color:var(--muted)">&nbsp;</span>
           </div>
         </div>
-        <button class="round" style="width:56px; height:56px" aria-label="Feuchte erhöhen" onclick="sxFeuchte(1)">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        <button class="round" style="position:absolute; right:0; bottom:0; width:52px; height:52px; z-index:2" aria-label="Feuchte erhöhen" onclick="sxFeuchte(1)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
         </button>
       </div>
 
@@ -134,7 +135,7 @@
       <div id="humBarBlock" class="hidden" style="width:100%; flex-direction:column; gap:6px; padding:10px 12px; background:var(--sub); border:1px solid var(--subB); border-radius:16px">
         <div class="row between">
           <span class="label">FEUCHTE · STUFE <span id="humLvl">–</span></span>
-          <span id="vapText" style="font-size:12px; font-weight:600; color:var(--muted)">Verdampfer aus</span>
+          <span id="vapText" style="font-size:12px; font-weight:600; color:var(--muted)">&nbsp;</span>
         </div>
         <div class="row" style="gap:10px">
           <button class="round" style="width:44px; height:44px; flex-shrink:0; background:var(--btn)" aria-label="Feuchte verringern" onclick="sxFeuchte(-1)">
@@ -148,19 +149,10 @@
       </div>
 
       <!-- Temperatur kompakt (nur Dampf) -->
-      <div id="tempRow" class="hidden" style="width:100%; align-items:center; justify-content:space-between; padding:6px 6px 6px 16px; background:var(--sub); border:1px solid var(--subB); border-radius:16px">
-        <div style="display:flex; flex-direction:column">
-          <span class="label">TEMPERATUR</span>
-          <span class="num" style="font-size:22px; font-weight:600"><span id="istSmall">–</span> °C <span style="font-size:15px; font-weight:500; color:var(--light)">· Ziel <span id="sollSmall">–</span> °C</span></span>
-        </div>
-        <div class="row" style="gap:8px">
-          <button class="round" style="width:44px; height:44px" aria-label="Zieltemperatur senken" onclick="sxSoll(-1)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
-          </button>
-          <button class="round" style="width:44px; height:44px" aria-label="Zieltemperatur erhöhen" onclick="sxSoll(1)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-          </button>
-        </div>
+      <div id="tempRow" class="hidden" style="width:100%; align-items:center; justify-content:space-between; padding:10px 16px; background:var(--sub); border:1px solid var(--subB); border-radius:16px">
+        <span class="label">TEMPERATUR IN DER KABINE</span>
+        <span class="num" style="font-size:24px; font-weight:600"><span id="istSmall">–</span> °C</span>
+        <span id="sollSmall" class="hidden"></span>
       </div>
     </div>
 
@@ -195,11 +187,19 @@
 
     <div id="favs" style="display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; height:52px; touch-action:manipulation; user-select:none; -webkit-user-select:none"></div>
 
-    <div style="display:grid; grid-template-columns:1fr; gap:10px">
+    <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px">
       <button class="tile" id="lightBtn" onclick="sxLicht()">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg>
         <span id="lightText">Licht</span>
       </button>
+      <div class="tile" id="costTile" role="status" aria-label="Stromkosten" style="cursor:default; flex-direction:column; align-items:flex-start; justify-content:center; gap:2px; padding:0 14px; opacity:.45">
+        <span class="row" style="gap:6px; font-size:13px; font-weight:600">
+          <span id="costDot" style="display:none; width:12px; height:12px; border-radius:50%; flex-shrink:0"></span>
+          <svg id="costBolt" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
+          <span id="costLine1">Strompreis</span>
+        </span>
+        <span id="costLine2" style="font-size:12px; font-weight:500; color:var(--muted)">noch keine Daten</span>
+      </div>
 
     </div>
 
@@ -246,14 +246,23 @@
   var sxD = {};          // letzter Stand aller Werte
   var sxPending = {};    // lokal geänderte Werte bis zur Rückmeldung
   var sxDrag = false, sxDurDrag = false;
-  var SX_RANGE = [[40, 110], [40, 70], [40, 50]];   // Solltemperatur je Modus
+  var SX_RANGE = [[30, 110], [30, 70], [30, 50]];   // Solltemperatur je Modus
   var SX_NAMES = ['Klassisch', 'Bio', 'Dampf'];
   var sxFavPress = null, sxFavTimer = null, sxFavLong = false, sxFavFlash = -1, sxFavFlashAt = 0;
 
   function $(id) { return document.getElementById(id); }
   function sxShow(id, on, disp) { var e = $(id); e.classList.toggle('hidden', !on); if (on && disp) e.style.display = disp; }
   function sxFmt(min) { if (min === null || min === undefined) return '–'; return Math.floor(min / 60) + ':' + String(min % 60).padStart(2, '0') + ' h'; }
-  function val(k) { return (k in sxPending) ? sxPending[k] : sxD[k]; }
+  var sxPendingAt = {};
+  // lokal vorgemerkte Werte gelten höchstens 3 s; kommt keine Bestätigung, zeigt die Kachel wieder den echten Zustand
+  function val(k) {
+    if (k in sxPending) {
+      var frisch = !(k in sxPendingAt) || Date.now() - sxPendingAt[k] < 3000;
+      if (frisch || (k === 'soll' && sxDrag) || (k === 'dauer' && sxDurDrag)) return sxPending[k];
+      delete sxPending[k]; delete sxPendingAt[k];
+    }
+    return sxD[k];
+  }
   function nz(v) { return v === null || v === undefined; }
 
   function sxFit() {
@@ -270,16 +279,26 @@
   }
 
   function sxRender() {
+    for (var pk in sxPending) if (!(pk in sxPendingAt)) sxPendingAt[pk] = Date.now();
     var m = val('modus') || 0;
     var running = sxD.phase === 'betrieb' || (sxD.status || '').indexOf('In Betrieb') === 0;
     var ist = sxD.ist, soll = val('soll'), dauer = val('dauer');
-    var ovenHeats = running && m !== 2 && !nz(ist) && !nz(soll) && ist < soll - 1;
+    // Reg 84/33 sagt nur, ob der Ofen heizen darf (z. B. nicht, solange der Verdampfer heizt);
+    // ob das Heizrelais gerade an ist, entscheidet der Ofen selbst nach Ist- und Solltemperatur.
+    var ovenFrei = (sxD.ofen_heizt === undefined || sxD.ofen_heizt === null) ? true : !!sxD.ofen_heizt;
+    var ovenHeats = running && m !== 2 && ovenFrei && !nz(ist) && !nz(soll) && ist < soll;
     var vapHeats = running && m !== 0 && !!sxD.verdampfer_heizt;
     var feuchte = val('feuchte_soll') || 5;
 
     // Status und Chips
     $('statusText').textContent = sxD.status || '–';
     $('dot').style.background = running ? 'var(--accent)' : 'var(--idle)';
+    // Türkontakt
+    var tuer = sxD.tuer_offen;
+    $('doorText').textContent = nz(tuer) ? 'Tür –' : (tuer ? 'Tür offen' : 'Tür zu');
+    $('doorChip').style.background = tuer ? 'var(--warnBg)' : '';
+    $('doorChip').style.borderColor = tuer ? 'var(--warnB)' : '';
+    $('doorChip').style.color = tuer ? 'var(--warnT)' : '';
     $('armChip').classList.toggle('on', !!sxD.start_erlaubt);
     $('armText').textContent = sxD.start_erlaubt ? 'Fernstart frei' : 'Fernstart aus';
 
@@ -294,7 +313,7 @@
     sxShow('boostBtn', m !== 0, 'flex');
     var big = m === 0;
     var ov = m !== 2;   // Finnisch und Bio: Knöpfe in der Ringöffnung, Status im Ring
-    $('dial').style.width = $('dial').style.height = big ? '305px' : '210px';
+    $('dial').style.width = $('dial').style.height = big ? '305px' : '200px';
     $('tempBlock').style.gap = ov ? '0' : '10px';
     ['tDown', 'tUp'].forEach(function (b, i) {
       var e = $(b);
@@ -305,7 +324,7 @@
       e.style.width = e.style.height = big ? '56px' : '48px';
     });
     $('heatIn').style.display = ov ? '' : 'none';
-    sxShow('heat', !ov, 'flex');
+    sxShow('heat', false);
     $('istWrap').style.fontSize = big ? '92px' : '62px';
     $('istLabel').style.display = '';
     $('sollLine').style.fontSize = big ? '18px' : '15px';
@@ -330,19 +349,23 @@
     $('humRing').setAttribute('stroke-dasharray', (feuchte / 10 * 556).toFixed(1) + ' 742');
     $('humRing').setAttribute('stroke', humCol);
     var seg = '';
-    for (var i = 1; i <= 10; i++) seg += '<span style="height:22px; border-radius:5px; background:' + (i <= feuchte ? humCol : 'var(--track)') + '"></span>';
+    for (var i = 1; i <= 10; i++) seg += '<span data-st="' + i + '" style="height:30px; border-radius:6px; cursor:pointer; background:' + (i <= feuchte ? humCol : 'var(--track)') + '"></span>';
     $('humSegs').innerHTML = seg;
-    $('vapText').textContent = vapHeats ? 'Verdampfer heizt' : (running ? 'Feuchte erreicht' : 'Verdampfer aus');
+    // Feuchte wird nicht gemessen – nur anzeigen, wenn der Verdampfer gerade heizt
+    $('vapText').textContent = vapHeats ? 'Verdampfer heizt' : '';
     $('vapText').style.color = vapHeats ? 'var(--humText)' : 'var(--muted)';
 
     // Statuszeile unter dem Ring
     if (m === 2) {
-      $('heatText').textContent = vapHeats ? 'Verdampfer heizt' : (running ? 'Feuchte erreicht' : 'Verdampfer aus');
+      $('heatText').textContent = vapHeats ? 'Verdampfer heizt' : '';
       $('heat').style.color = vapHeats ? 'var(--humText)' : 'var(--muted)';
+      $('vapIn').innerHTML = $('heatText').textContent || '&nbsp;';
+      $('vapIn').style.color = vapHeats ? 'var(--humText)' : 'var(--muted)';
     } else {
-      $('heatText').textContent = ovenHeats ? 'Ofen heizt' : (running ? 'Temperatur erreicht' : 'Ofen aus');
+      // nur anzeigen, wenn der Ofen heizt (sonst nichts, z. B. Ziel erreicht oder Verdampfer hat Vorrang)
+      $('heatText').textContent = ovenHeats ? 'Ofen heizt' : '';
       $('heat').style.color = ovenHeats ? 'var(--accent)' : 'var(--muted)';
-      $('heatIn').textContent = $('heatText').textContent;
+      $('heatIn').innerHTML = $('heatText').textContent || '&nbsp;';
       $('heatIn').style.color = ovenHeats ? 'var(--accent)' : 'var(--muted)';
     }
 
@@ -359,11 +382,54 @@
     $('boostText').textContent = boost ? '15 min' : 'Kurzzeit';
 
     // Licht, Hauptknopf
+    // Stromkosten: Prognose-Ampel aus Symcon (bevorzugt), sonst aktueller Strompreis, sonst grau
+    var preis = sxD.strom_preis, amp = sxD.ampel;
+    var qn = { solar: 'Solar', batterie: 'Batterie', netz: 'Netz', mix: 'Mix' };
+    var eur = function (v) { return Number(v).toFixed(2).replace('.', ',') + ' €'; };
+    $('costDot').style.display = nz(amp) ? 'none' : '';
+    $('costBolt').style.display = nz(amp) ? '' : 'none';
+    if (!nz(amp)) {
+      var hue = Math.round(120 * (1 - Math.max(0, Math.min(100, amp)) / 100));   // 120 grün … 60 gelb … 0 rot
+      var col = 'hsl(' + hue + ', 75%, 55%)';
+      $('costTile').style.opacity = '1';
+      $('costDot').style.background = col;
+      $('costDot').style.boxShadow = '0 0 8px ' + col;
+      $('costLine1').textContent = (amp < 34 ? 'günstig' : (amp < 67 ? 'mittel' : 'teuer')) + (nz(sxD.prognose_eur) ? '' : ' · ≈ ' + eur(sxD.prognose_eur));
+      $('costLine1').parentNode.style.color = col;
+      if (running && !nz(sxD.sitzung_eur)) $('costLine2').textContent = 'bisher ≈ ' + eur(sxD.sitzung_eur);
+      else if (sxD.prognose_text) $('costLine2').textContent = sxD.prognose_text;
+      else $('costLine2').textContent = nz(sxD.prognose_netz) ? '' : sxD.prognose_netz + ' % aus dem Netz';
+    } else if (!nz(preis)) {
+      $('costTile').style.opacity = '1';
+      var q = qn[sxD.strom_quelle] || (sxD.strom_quelle || '');
+      $('costLine1').textContent = (q ? q + ' · ' : '') + String(Math.round(preis * 10) / 10).replace('.', ',') + ' ct/kWh';
+      $('costLine1').parentNode.style.color = (sxD.strom_quelle === 'solar' || sxD.strom_quelle === 'batterie') ? 'var(--humText)' : 'var(--light)';
+      if (running && !nz(sxD.sitzung_eur)) $('costLine2').textContent = 'Sitzung ≈ ' + eur(sxD.sitzung_eur);
+      else $('costLine2').textContent = 'Heizen ≈ ' + eur(9 * preis / 100) + ' pro Stunde';
+    } else {
+      $('costTile').style.opacity = '.45';
+      $('costLine1').textContent = 'Strompreis';
+      $('costLine1').parentNode.style.color = 'var(--muted)';
+      $('costLine2').textContent = 'noch keine Daten';
+    }
+
     var licht = !!val('licht');
     $('lightBtn').classList.toggle('on', licht);
     $('lightText').textContent = licht ? 'Licht an' : 'Licht aus';
-    $('mainText').textContent = running ? 'Sitzung beenden' : 'Start nur an der Sauna';
-    $('mainBtn').disabled = !running;
+    // Start nur bei Fernstart-Freigabe (gesetzt am Panel an der Sauna), Master-Betrieb und geschlossener Tür
+    var b = $('mainBtn');
+    var kannStarten = !!sxD.master && !!sxD.start_erlaubt && sxD.tuer_offen !== true;
+    if (running) {
+      $('mainText').textContent = 'Sitzung beenden';
+      b.disabled = false; b.style.background = 'transparent'; b.style.border = '2px solid var(--accent)'; b.style.color = 'var(--light)';
+    } else {
+      $('mainText').textContent = kannStarten ? 'Sitzung starten' :
+        (!sxD.master ? 'Master-Betrieb ist aus' : (sxD.tuer_offen === true ? 'Tür ist offen' : 'Fernstart nicht freigegeben'));
+      b.disabled = !kannStarten;
+      b.style.background = kannStarten ? 'var(--accent)' : 'transparent';
+      b.style.border = kannStarten ? 'none' : '2px solid var(--border)';
+      b.style.color = kannStarten ? 'var(--onAccent)' : 'var(--muted)';
+    }
 
     // Favoriten: 4 feste Plätze (kurz tippen = aktivieren, lang drücken = speichern)
     if (sxFavPress === null) {
@@ -397,8 +463,8 @@
 
     // Einstellungen: Werte
     var cards = [
-      ['BETRIEB', [['Phase', sxD.phase], ['Modus', SX_NAMES[m]], ['Start erlaubt', sxD.start_erlaubt ? 'ja' : 'nein'], ['Busfehler', sxD.fehler]]],
-      ['OFEN · 84', [['Status', sxD.ofen], ['Ist', nz(ist) ? '–' : ist + ' °C'], ['Soll', nz(soll) ? '–' : soll + ' °C'], ['Laufzeit', nz(sxD.laufzeit) ? '–' : sxD.laufzeit + ' min']]],
+      ['BETRIEB', [['Phase', sxD.phase], ['Modus', SX_NAMES[m]], ['Tür', nz(sxD.tuer_offen) ? '–' : (sxD.tuer_offen ? 'offen' : 'zu')], ['Start erlaubt', sxD.start_erlaubt ? 'ja' : 'nein'], ['Busfehler', sxD.fehler]]],
+      ['OFEN · 84', [['Status', sxD.ofen], ['Heizt', sxD.ofen_heizt ? 'ja' : 'nein'], ['Ist', nz(ist) ? '–' : ist + ' °C'], ['Soll', nz(soll) ? '–' : soll + ' °C'], ['Laufzeit', nz(sxD.laufzeit) ? '–' : sxD.laufzeit + ' min']]],
       ['VERDAMPFER · 88', [['Status', sxD.verdampfer], ['Heizt', sxD.verdampfer_heizt ? 'ja' : 'nein'], ['Stufe (Bus)', nz(sxD.feuchtestufe) ? '–' : sxD.feuchtestufe], ['Kurzzeit', nz(sxD.kurzzeit) ? '–' : sxD.kurzzeit + ' min']]],
       ['ZÄHLER', [['Betriebsstunden', nz(sxD.betriebsstunden) ? '–' : sxD.betriebsstunden + ' h'], ['Sitzungen', nz(sxD.sitzungen) ? '–' : sxD.sitzungen]]]
     ];
@@ -419,7 +485,7 @@
     var d = typeof data === 'string' ? JSON.parse(data) : data;
     for (var k in d) {
       sxD[k] = d[k];
-      if (!(k === 'soll' && sxDrag) && !(k === 'dauer' && sxDurDrag)) delete sxPending[k];
+      if (!(k === 'soll' && sxDrag) && !(k === 'dauer' && sxDurDrag)) { delete sxPending[k]; delete sxPendingAt[k]; }
     }
     sxRender();
   }
@@ -444,7 +510,11 @@
   function sxMaster() { requestAction('master', !sxD.master); }
   function sxKomm() { requestAction('kommunikation', sxD.kommunikation === false); }
   function sxAktion(n) { requestAction('aktion', n); }
-  function sxMain() { if (!$('mainBtn').disabled) requestAction('aktion', 3); }
+  function sxMain() {
+    if ($('mainBtn').disabled) return;
+    var running = sxD.phase === 'betrieb' || (sxD.status || '').indexOf('In Betrieb') === 0;
+    requestAction('aktion', running ? 3 : 4);
+  }
   function sxFavApply(i) {
     var f = (sxD.favoriten || [])[i];
     if (!f) return;
@@ -484,6 +554,13 @@
   $('gearBtn').addEventListener('click', function () { sxPage('tech'); });
   $('backBtn').addEventListener('click', function () { sxPage('main'); });
 
+  // ---- Feuchtestufe durch Antippen der Leiste ----
+  $('humSegs').addEventListener('click', function (ev) {
+    var t = ev.target.closest('[data-st]'); if (!t) return;
+    var v = parseInt(t.getAttribute('data-st'), 10);
+    sxPending.feuchte_soll = v; requestAction('feuchte_soll', v); sxRender();
+  });
+
   // ---- Solltemperatur durch Ziehen am Ring ----
   function sxDialValue(ev) {
     var r = $('dial').getBoundingClientRect();
@@ -511,4 +588,5 @@
 
   sxPage('main');
   sxFit();
+  setInterval(function () { sxRender(); }, 1000);   // abgelaufene Vormerkungen zurücksetzen
 </script>
