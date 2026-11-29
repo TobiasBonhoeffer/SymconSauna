@@ -39,12 +39,22 @@ class Sauna extends IPSModule
         'kommunikation'    => ['Kommunikation Ofenmodul', 0, '~Switch', true,  23],
         'pause_s'          => ['Kommunikation angehalten seit', 1, 'Sauna.Sekunden', false, 24],
         'ofen_heizt'       => ['Ofen heizt',        0, '~Switch',       false, 25],
+        'strom_quelle'     => ['Stromquelle',       3, '',              false, 26],
+        'strom_preis'      => ['Strompreis',        2, 'Sauna.Cent',    false, 27],
+        'leistung_w'       => ['Leistung (geschätzt)', 1, 'Sauna.Watt', false, 28],
+        'sitzung_kwh'      => ['Energie Sitzung (geschätzt)', 2, 'Sauna.kWh', false, 29],
+        'sitzung_eur'      => ['Kosten Sitzung (geschätzt)', 2, 'Sauna.Euro', false, 30],
+        'tuer_offen'       => ['Tür offen',         0, '~Window',       false, 31],
+        'ampel'            => ['Kostenampel',       1, 'Sauna.Ampel',   false, 32],
+        'prognose_eur'     => ['Kostenprognose Sitzung', 2, 'Sauna.Euro', false, 33],
+        'prognose_netz'    => ['Prognose Netzanteil', 1, 'Sauna.Prozent', false, 34],
+        'prognose_text'    => ['Prognose Hinweis',  3, '',              false, 35],
     ];
 
     private const MODI = [0 => 'finnisch', 1 => 'bio', 2 => 'dampf'];
 
     // Werte der Variable "Aktion" (ein Sitzungsstart ist per MQTT bewusst nicht vorgesehen)
-    private const AKTIONEN = [1 => 'standby', 2 => 'bereit', 3 => 'beenden'];
+    private const AKTIONEN = [1 => 'standby', 2 => 'bereit', 3 => 'beenden', 4 => 'starten'];
 
     public function Create()
     {
@@ -102,6 +112,7 @@ class Sauna extends IPSModule
             switch ($f[1]) {
                 case 0: $this->RegisterVariableBoolean($ident, $f[0], $f[2], $f[4]); break;
                 case 1: $this->RegisterVariableInteger($ident, $f[0], $f[2], $f[4]); break;
+                case 2: $this->RegisterVariableFloat($ident, $f[0], $f[2], $f[4]); break;
                 default: $this->RegisterVariableString($ident, $f[0], $f[2], $f[4]);
             }
             if ($f[3]) {
@@ -164,6 +175,7 @@ class Sauna extends IPSModule
                 switch ($f[1]) {
                     case 0: $v = (bool) $werte[$ident]; break;
                     case 1: $v = (int) $werte[$ident]; break;
+                    case 2: $v = (float) $werte[$ident]; break;
                     default: $v = (string) $werte[$ident];
                 }
             }
@@ -233,6 +245,26 @@ class Sauna extends IPSModule
         $this->senden(['soll' => $Grad]);
     }
 
+    // Stromdaten für die Kostenanzeige, z. B. aus der PV-Steuerung:
+    // SAUNA_Strom(12345, 'solar', 0.0);   Quelle: solar, batterie, netz oder mix; Preis in ct/kWh
+    public function Strom(string $Quelle, float $PreisCent)
+    {
+        $this->senden(['strom_quelle' => $Quelle, 'strom_preis' => $PreisCent]);
+    }
+
+    // Kostenprognose (aus dem Prognose-Skript): Ampel 0 (grün) … 100 (rot)
+    public function Prognose(int $Ampel, float $KostenEur, int $NetzProzent, string $Hinweis)
+    {
+        $this->senden(['ampel' => max(0, min(100, $Ampel)), 'prognose_eur' => round($KostenEur, 2),
+                       'prognose_netz' => max(0, min(100, $NetzProzent)), 'prognose_text' => mb_substr($Hinweis, 0, 60)]);
+    }
+
+    // Start (wirkt nur, wenn am Panel an der Sauna der Fernstart freigegeben wurde)
+    public function Starten()
+    {
+        $this->senden(['aktion' => 'starten']);
+    }
+
     public function Beenden()
     {
         $this->senden(['aktion' => 'beenden']);
@@ -267,7 +299,7 @@ class Sauna extends IPSModule
         $p = [
             // Name => [Min, Max, Schritt, Suffix, Icon]
             'Sauna.Grad'    => [0, 120, 1, ' °C', 'Temperature'],
-            'Sauna.Soll'    => [40, 110, 1, ' °C', 'Temperature'],
+            'Sauna.Soll'    => [30, 110, 1, ' °C', 'Temperature'],
             'Sauna.Dauer'   => [5, 240, 5, ' min', 'Clock'],
             'Sauna.Minuten' => [0, 600, 1, ' min', 'Clock'],
             'Sauna.Stunden' => [0, 100000, 1, ' h', 'Clock'],
@@ -288,6 +320,24 @@ class Sauna extends IPSModule
             IPS_SetVariableProfileText($name, '', $c[3]);
             IPS_SetVariableProfileIcon($name, $c[4]);
         }
+        foreach (['Sauna.Cent' => [' ct/kWh', 1], 'Sauna.kWh' => [' kWh', 2], 'Sauna.Euro' => [' €', 2]] as $name => $c) {
+            if (!IPS_VariableProfileExists($name)) {
+                IPS_CreateVariableProfile($name, 2);
+            }
+            IPS_SetVariableProfileText($name, '', $c[0]);
+            IPS_SetVariableProfileDigits($name, $c[1]);
+        }
+        foreach (['Sauna.Ampel' => ' %', 'Sauna.Prozent' => ' %'] as $name => $suf) {
+            if (!IPS_VariableProfileExists($name)) {
+                IPS_CreateVariableProfile($name, 1);
+            }
+            IPS_SetVariableProfileValues($name, 0, 100, 1);
+            IPS_SetVariableProfileText($name, '', $suf);
+        }
+        if (!IPS_VariableProfileExists('Sauna.Watt')) {
+            IPS_CreateVariableProfile('Sauna.Watt', 1);
+        }
+        IPS_SetVariableProfileText('Sauna.Watt', '', ' W');
         if (!IPS_VariableProfileExists('Sauna.Modus')) {
             IPS_CreateVariableProfile('Sauna.Modus', 1);
         }
@@ -301,5 +351,6 @@ class Sauna extends IPSModule
         IPS_SetVariableProfileAssociation('Sauna.Aktion', 1, 'Standby', '', -1);
         IPS_SetVariableProfileAssociation('Sauna.Aktion', 2, 'Bereit', '', -1);
         IPS_SetVariableProfileAssociation('Sauna.Aktion', 3, 'Beenden', '', 0xE0703A);
+        IPS_SetVariableProfileAssociation('Sauna.Aktion', 4, 'Starten (nur mit Freigabe)', '', -1);
     }
 }
