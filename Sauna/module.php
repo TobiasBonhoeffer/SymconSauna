@@ -139,6 +139,13 @@ class Sauna extends IPSModule
         }
 
         $payload = (string) $data['Payload'];
+        // Symcon liefert MQTT-Nutzdaten teils doppelt UTF-8-kodiert ("Â·" statt "·") – zurückwandeln
+        $alt = mb_convert_encoding($payload, 'ISO-8859-1', 'UTF-8');
+        $doppelt = preg_match('/[\x{00C2}-\x{00F4}][\x{0080}-\x{00BF}]/u', $payload) === 1;
+        if ($doppelt && $alt !== $payload && mb_check_encoding($alt, 'UTF-8') && is_array(json_decode($alt, true))) {
+            $payload = $alt;
+            $this->SetBuffer('utf8fix', '1');
+        }
         $werte = json_decode($payload, true);
 
         // manche Symcon-Versionen liefern die Nutzdaten hex-kodiert
@@ -278,8 +285,12 @@ class Sauna extends IPSModule
 
     private function senden(array $befehl)
     {
-        $payload = json_encode($befehl);
+        $payload = json_encode($befehl, JSON_UNESCAPED_UNICODE);
         $this->SendDebug('Senden', $payload, 0);
+        // Gegenrichtung: kodiert Symcon beim Senden ebenfalls doppelt, hier vorab ausgleichen
+        if ($this->GetBuffer('utf8fix') == '1') {
+            $payload = mb_convert_encoding($payload, 'ISO-8859-1', 'UTF-8');
+        }
         if ($this->GetBuffer('hex') == '1') {
             $payload = bin2hex($payload);
         }
