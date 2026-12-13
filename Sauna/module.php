@@ -49,6 +49,11 @@ class Sauna extends IPSModule
         'prognose_eur'     => ['Kostenprognose Sitzung', 2, 'Sauna.Euro', false, 33],
         'prognose_netz'    => ['Prognose Netzanteil', 1, 'Sauna.Prozent', false, 34],
         'prognose_text'    => ['Prognose Hinweis',  3, '',              false, 35],
+        'handy_akku'       => ['Wandpanel Akku',    1, 'Sauna.Prozent', false, 36],
+        'handy_laedt'      => ['Wandpanel lädt',    0, '~Switch',       false, 37],
+        'handy_laden'      => ['Wandpanel soll laden', 0, '~Switch',    false, 38],
+        'handy_temp'       => ['Wandpanel Akkutemperatur', 2, '~Temperature', false, 39],
+        'handy_heiss'      => ['Wandpanel zu warm', 0, '~Alert',        false, 40],
     ];
 
     private const MODI = [0 => 'finnisch', 1 => 'bio', 2 => 'dampf'];
@@ -60,6 +65,7 @@ class Sauna extends IPSModule
     {
         parent::Create();
         $this->RegisterPropertyString('Topic', 'sauna');
+        $this->RegisterPropertyInteger('Ladesteckdose', 0);   // Schaltvariable der Steckdose des Ladepads (0 = keine)
         $this->RegisterAttributeString('Favoriten', '[{"modus":0,"soll":90,"dauer":60},{"modus":0,"soll":75,"dauer":90},{"modus":1,"soll":60,"dauer":60,"feuchte":3},null]');
         // eigene Kachel in der Kachel-Visualisierung (HTML-SDK)
         $this->SetVisualizationType(1);
@@ -79,6 +85,12 @@ class Sauna extends IPSModule
             $id = @$this->GetIDForIdent($ident);
             if ($id) {
                 $d[$ident] = GetValue($id);
+            }
+        }
+        $nulls = json_decode($this->GetBuffer('nulls'), true);
+        if (is_array($nulls)) {
+            foreach ($nulls as $n) {
+                $d[$n] = null;
             }
         }
         $d['favoriten'] = $this->favoriten();
@@ -168,8 +180,13 @@ class Sauna extends IPSModule
             $this->SetBuffer('favoriten', json_encode($werte['favoriten']));
         }
 
+        $nulls = [];
         foreach (self::FELDER as $ident => $f) {
-            if ($ident == 'aktion' || !array_key_exists($ident, $werte) || $werte[$ident] === null) {
+            if ($ident == 'aktion' || !array_key_exists($ident, $werte)) {
+                continue;
+            }
+            if ($werte[$ident] === null) {
+                $nulls[] = $ident;   // Variable behält den letzten Wert, die Kachel zeigt aber "kein Messwert"
                 continue;
             }
             if ($ident == 'modus') {
@@ -190,6 +207,8 @@ class Sauna extends IPSModule
                 $this->SetValue($ident, $v);
             }
         }
+        $this->SetBuffer('nulls', json_encode($nulls));
+        $this->ladepadSchalten($werte);
         $this->kachelAktualisieren();
         return '';
     }
@@ -278,6 +297,20 @@ class Sauna extends IPSModule
     }
 
     // ---------- intern ----------
+    // Steckdose des Ladepads nach der 20/80-%-Schaltung des ESP schalten (nur bei Änderung)
+    private function ladepadSchalten(array $werte)
+    {
+        $id = $this->ReadPropertyInteger('Ladesteckdose');
+        if ($id <= 0 || !IPS_VariableExists($id) || !array_key_exists('handy_laden', $werte) || !is_bool($werte['handy_laden'])) {
+            return;
+        }
+        $soll = $werte['handy_laden'];
+        if ((bool) GetValue($id) !== $soll) {
+            $this->SendDebug('Ladepad', $soll ? 'einschalten' : 'ausschalten', 0);
+            @RequestAction($id, $soll);
+        }
+    }
+
     private function topic(string $suffix): string
     {
         return trim($this->ReadPropertyString('Topic'), '/') . '/' . $suffix;

@@ -1,4 +1,19 @@
-# Sauna (WEKA / ESPHome) – Symcon-Modul
+# Sauna (WEKA / ESPHome)
+
+Eigene Steuerung für eine WEKA-Sauna mit KLSA-Modulen (Ofen MS_OS1, Verdampfer MS_VD1):
+ein XIAO ESP32-C3 ersetzt das Bedienteil am RS-485-Bus, mit Weboberfläche, MQTT und diesem Symcon-Modul.
+Ausführliches Handbuch inkl. Busprotokoll: [docs/Handbuch.md](docs/Handbuch.md).
+
+| Ordner | Inhalt |
+| --- | --- |
+| `Sauna/` | Symcon-Modul „Sauna“ (wird von der Module Control geladen) |
+| `firmware/` | ESPHome-Firmware (`sauna-mqtt.yaml`, `sauna_bus.h`, `sauna_ui.js`), Vorlage `secrets.example.yaml`, frühere Test-Firmwares |
+| `symcon/` | Skript für die Kostenprognose |
+| `gehaeuse/` | 3D-Druck: Frontpanel, Ladebrücke, Andruckleisten (STL) und FreeCAD-Makro |
+| `platine/` | Schaltplan der Adapterplatine |
+| `docs/` | Handbuch |
+
+## Symcon-Modul
 
 Ein Symcon-Gerät "Sauna" für die ESPHome-Saunasteuerung. Es hängt unter einer
 MQTT-Server- oder MQTT-Client-Instanz und enthält alle Sauna-Variablen.
@@ -9,3 +24,12 @@ MQTT-Server- oder MQTT-Client-Instanz und enthält alle Sauna-Variablen.
 Installation: Ordner "SymconSauna" in das Modul-Verzeichnis von Symcon kopieren
 (oder als Git-Repository über die Module Control einbinden), Symcon neu laden,
 dann Instanz "Sauna" unter der MQTT-Instanz hinzufügen.
+
+## Wandpanel-Akku
+
+Das Wandpanel meldet seinen Akkustand an den ESP (Variablen „Wandpanel Akku“, „Wandpanel lädt“).
+Der ESP berechnet daraus „Wandpanel soll laden“: unter 40 % an, ab 70 % aus (Schaltpunkte in der
+ESP-Konfiguration: `akku_min`, `akku_max`). Kommt 15 Minuten lang keine Meldung, steht der Wert auf „an“.
+Optional meldet das Panel auch die Akkutemperatur („Wandpanel Akkutemperatur“); ab 40 °C wird nicht geladen, erst unter 35 °C wieder
+(`akku_heiss`, `akku_kuehl`).
+Ist in der Instanz eine Steckdose für das Ladepad eingetragen, schaltet das Modul sie automatisch.

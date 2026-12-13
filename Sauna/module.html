@@ -5,12 +5,12 @@
         --muted:#BFA2B4; --light:#FFC9A0; --big:#FFF5F0; --accent:#F07A3A; --hold:#93604A; --idle:#4E3446;
         --hum:#3463C8; --humText:#8EAEEA; --onBg:#3A2014; --onB:#8E4F2C; --warnBg:#4A2A12; --warnB:#B0602A;
         --warnT:#FFC58F; --onAccent:#1A0B06;
-        position:absolute; inset:0; overflow:hidden; background:var(--bg); display:flex; align-items:center; justify-content:center;
+        position:absolute; top:0; right:0; bottom:0; left:0; overflow:hidden; background:var(--bg); display:flex; align-items:center; justify-content:center;
         font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--text); }
   .sx * { box-sizing:border-box; }
   .sx button { font-family:inherit; cursor:pointer; }
   .sx button:disabled { cursor:default; opacity:.45; }
-  .sx .stage { width:480px; height:800px; padding:46px 18px 18px; display:flex; flex-direction:column; gap:10px; transform-origin:center center; flex-shrink:0; }
+  .sx .stage { position:relative; width:480px; height:800px; padding:46px 18px 18px; display:flex; flex-direction:column; gap:10px; transform-origin:center center; flex-shrink:0; }
   .sx .num { font-family:"Space Grotesk", Inter, system-ui, sans-serif; }
   .sx .row { display:flex; align-items:center; }
   .sx .between { justify-content:space-between; }
@@ -28,6 +28,21 @@
   .sx .tab.on { background:var(--accent); color:var(--onAccent); font-weight:600; }
   .sx .tab small { display:block; font-size:10px; font-weight:500; opacity:.8; }
   .sx .hidden { display:none !important; }
+  /* hohe Bildschirme (Handy im Hochformat): mehr Luft, größere Bedienelemente */
+  .sx .stage.tall #pMain { gap:14px !important; }
+  .sx .stage.tall .tile { height:64px; font-size:17px; }
+  .sx .stage.tall .tab { height:52px; font-size:17px; }
+  .sx .stage.tall .label { font-size:13px; }
+  .sx .stage.tall .chip { height:36px; font-size:13px; }
+  .sx .stage.tall #favs { height:66px !important; }
+  .sx .stage.tall .fav { height:66px; }
+  .sx .stage.tall .fav b { font-size:15px; }
+  .sx .stage.tall .fav i { font-size:13px; }
+  .sx .stage.tall #timeBig { font-size:34px !important; }
+  .sx .stage.tall #mainBtn { height:74px !important; font-size:21px !important; }
+  @keyframes sxspin { to { transform: rotate(360deg); } }
+  @keyframes sxSpin { to { transform: rotate(360deg); } }
+  @keyframes sxPuls { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.1); } }
   .sx .kv { display:flex; justify-content:space-between; gap:8px; font-size:13px; line-height:1.55; }
   .sx .kv span:first-child { color:var(--muted); }
   .sx input.dur { -webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; touch-action:none; }
@@ -47,7 +62,15 @@
 </style>
 
 <div class="sx" id="sx">
+ <div id="sxLoad" role="status" style="position:absolute; top:0; right:0; bottom:0; left:0; z-index:30; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:var(--bg); color:var(--muted); font-size:15px">
+   <span style="width:28px; height:28px; border-radius:50%; border:3px solid var(--track); border-top-color:var(--accent); animation:sxSpin 1s linear infinite"></span>
+   <span id="sxLoadText">Verbinde mit der Sauna …</span>
+ </div>
  <div class="stage" id="stage">
+  <div id="sxLoading" style="position:absolute; top:0; right:0; bottom:0; left:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:var(--bg); color:var(--muted); font-size:15px">
+    <span style="width:36px; height:36px; border-radius:50%; border:3px solid var(--track); border-top-color:var(--accent); animation:sxspin 1s linear infinite"></span>
+    <span>Verbinde mit der Sauna …</span>
+  </div>
 
   <!-- ================= HAUPTSEITE ================= -->
   <div id="pMain" style="display:flex; flex-direction:column; gap:10px; height:100%">
@@ -89,11 +112,11 @@
           <svg width="100%" height="100%" viewBox="0 0 300 300" role="slider" aria-label="Solltemperatur">
             <circle cx="150" cy="150" r="118" fill="none" stroke="var(--track)" stroke-width="16" stroke-linecap="round" stroke-dasharray="556 742" transform="rotate(135 150 150)"/>
             <circle id="ring" cx="150" cy="150" r="118" fill="none" stroke="var(--idle)" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 742" transform="rotate(135 150 150)"/>
-            <circle id="marker" cx="150" cy="150" r="13" fill="var(--bg)" stroke="var(--light)" stroke-width="4"/>
+            <circle id="marker" cx="150" cy="150" r="13" style="display:none" fill="var(--bg)" stroke="var(--light)" stroke-width="4"/>
           </svg>
-          <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; pointer-events:none">
+          <div style="position:absolute; top:0; right:0; bottom:0; left:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; pointer-events:none">
             <span id="istLabel" style="font-size:13px; font-weight:500; color:var(--muted); letter-spacing:1.5px">IST</span>
-            <span class="num" id="istWrap" style="font-size:74px; font-weight:600; line-height:1; color:var(--big)"><span id="ist">–</span><span style="font-size:.45em; vertical-align:top; color:var(--light)">°</span></span>
+            <span class="num" id="istWrap" style="font-size:74px; font-weight:600; line-height:1; color:var(--big)"><span id="ist">–</span><span id="istDeg" style="font-size:.45em; vertical-align:top; color:var(--light)">°</span></span>
             <span id="sollLine" style="font-size:16px; color:var(--light); font-weight:500">Ziel <span id="soll">–</span> °C</span>
             <span id="heatIn" style="margin-top:6px; font-size:14px; font-weight:600; color:var(--muted)">&nbsp;</span>
           </div>
@@ -113,7 +136,7 @@
             <circle cx="150" cy="150" r="118" fill="none" stroke="var(--track)" stroke-width="16" stroke-linecap="round" stroke-dasharray="556 742" transform="rotate(135 150 150)"/>
             <circle id="humRing" cx="150" cy="150" r="118" fill="none" stroke="var(--idle)" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 742" transform="rotate(135 150 150)"/>
           </svg>
-          <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px">
+          <div style="position:absolute; top:0; right:0; bottom:0; left:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px">
             <span style="font-size:13px; font-weight:500; color:var(--muted); letter-spacing:1.5px">FEUCHTE</span>
             <span class="num" id="humBig" style="font-size:76px; font-weight:600; line-height:1; color:var(--big)">–</span>
             <span style="font-size:15px; color:var(--humText); font-weight:500">von 10</span>
@@ -239,6 +262,8 @@
     </div>
     <button class="tile" id="backBtn" type="button" style="flex-shrink:0; background:var(--accent); border:none; color:var(--onAccent)">Zurück zur Sauna</button>
   </div>
+  <!-- bis die ersten Daten da sind: Ladeanzeige statt leerer Platzhalter -->
+  
  </div>
 </div>
 
@@ -267,8 +292,17 @@
 
   function sxFit() {
     var r = $('sx').getBoundingClientRect();
-    var s = Math.min(r.width / 480, r.height / 800);
-    $('stage').style.transform = 'scale(' + s + ')';
+    // Höhe der Bühne an das Seitenverhältnis anpassen (Handy im Hochformat: mehr Höhe nutzen)
+    var h = Math.round(Math.max(800, Math.min(1100, 480 * r.height / Math.max(1, r.width))));
+    var st = $('stage');
+    if (window.sxStageH !== h) {
+      st.style.height = h + 'px';
+      st.classList.toggle('tall', h >= 940);
+      window.sxStageH = h;
+      try { sxRender(); } catch (e) {}
+    }
+    var s = Math.min(r.width / 480, r.height / h);
+    st.style.transform = 'scale(' + s + ')';
   }
   window.addEventListener('resize', sxFit);
   if (window.ResizeObserver) new ResizeObserver(sxFit).observe($('sx'));
@@ -300,7 +334,7 @@
     $('doorChip').style.borderColor = tuer ? 'var(--warnB)' : '';
     $('doorChip').style.color = tuer ? 'var(--warnT)' : '';
     $('armChip').classList.toggle('on', !!sxD.start_erlaubt);
-    $('armText').textContent = sxD.start_erlaubt ? 'Fernstart frei' : 'Fernstart aus';
+    $('armText').textContent = sxD.start_erlaubt ? 'Fernstart aktiviert' : 'Fernstart aus';
 
     // Modus-Reiter
     for (var t = 0; t < 3; t++) $('tab' + t).classList.toggle('on', t === m);
@@ -313,7 +347,10 @@
     sxShow('boostBtn', m !== 0, 'flex');
     var big = m === 0;
     var ov = m !== 2;   // Finnisch und Bio: Knöpfe in der Ringöffnung, Status im Ring
-    $('dial').style.width = $('dial').style.height = big ? '305px' : '200px';
+    var extra = Math.max(0, (window.sxStageH || 800) - 800);
+    var ringPx = big ? Math.round(Math.min(400, 305 + extra * 0.45)) : Math.round(Math.min(330, 200 + extra * 0.55));
+    var f = ringPx / (big ? 305 : 200);
+    $('dial').style.width = $('dial').style.height = ringPx + 'px';
     $('tempBlock').style.gap = ov ? '0' : '10px';
     ['tDown', 'tUp'].forEach(function (b, i) {
       var e = $(b);
@@ -325,13 +362,32 @@
     });
     $('heatIn').style.display = ov ? '' : 'none';
     sxShow('heat', false);
-    $('istWrap').style.fontSize = big ? '92px' : '62px';
+    $('istWrap').style.fontSize = Math.round((big ? 92 : 62) * f) + 'px';
     $('istLabel').style.display = '';
-    $('sollLine').style.fontSize = big ? '18px' : '15px';
-    $('heatIn').style.fontSize = big ? '14px' : '13px';
+    $('sollLine').style.fontSize = Math.round((big ? 18 : 15) * Math.min(f, 1.2)) + 'px';
+    $('heatIn').style.fontSize = Math.round((big ? 14 : 13) * Math.min(f, 1.2)) + 'px';
+    var hr = $('humRingBlock').querySelector('div');
+    var humPx = Math.round(Math.min(330, 240 + extra * 0.4));
+    hr.style.width = hr.style.height = humPx + 'px';
+    $('humBig').style.fontSize = Math.round(76 * humPx / 240) + 'px';
+    // Ringe in allen Modi auf derselben Höhe (Mittelpunkt wie beim großen Finnisch-Ring),
+    // Zusatzelemente (Feuchte-Leiste, Temperaturzeile) unten in der Karte – kein Springen beim Umschalten
+    var hero = $('tempBlock').parentNode;
+    var tall = (window.sxStageH || 800) >= 940;
+    var finPx = Math.round(Math.min(400, 305 + extra * 0.45));
+    var curPx = (m === 2) ? humPx : ringPx;
+    var mt = Math.max(0, Math.round((finPx - curPx) / 2)) + 'px';
+    hero.style.justifyContent = tall ? 'flex-start' : 'center';
+    $('tempBlock').style.marginTop = (m !== 2 && tall) ? mt : ((m === 1) ? 'auto' : '');
+    $('humRingBlock').style.marginTop = (m === 2 && tall) ? mt : '';
+    $('humBarBlock').style.marginTop = (m === 1) ? 'auto' : '';
+    $('tempRow').style.marginTop = (m === 2 && tall) ? 'auto' : '';
 
     // Temperatur
-    $('ist').textContent = nz(ist) ? '–' : ist;
+    // ohne gültigen Messwert: schlichter, zentrierter Platzhalter ohne Gradzeichen
+    $('ist').textContent = nz(ist) ? '– –' : ist;
+    $('ist').style.opacity = nz(ist) ? '.35' : '1';
+    $('istDeg').style.display = nz(ist) ? 'none' : '';
     $('istSmall').textContent = nz(ist) ? '–' : ist;
     $('soll').textContent = nz(soll) ? '–' : soll;
     $('sollSmall').textContent = nz(soll) ? '–' : soll;
@@ -339,6 +395,7 @@
     $('ring').setAttribute('stroke-dasharray', (nz(ist) ? 0 : frac(ist) * 556).toFixed(1) + ' 742');
     $('ring').setAttribute('stroke', ovenHeats ? 'var(--accent)' : (running ? 'var(--hold)' : 'var(--idle)'));
     var a = (135 + frac(soll || 20) * 270) * Math.PI / 180;
+    $('marker').style.display = nz(soll) ? 'none' : '';
     $('marker').setAttribute('cx', (150 + 118 * Math.cos(a)).toFixed(1));
     $('marker').setAttribute('cy', (150 + 118 * Math.sin(a)).toFixed(1));
 
@@ -483,6 +540,9 @@
   // vom Modul aufgerufen (erstes Laden und jede Änderung)
   function handleMessage(data) {
     var d = typeof data === 'string' ? JSON.parse(data) : data;
+    var ld = document.getElementById('sxLoading'); if (ld) ld.style.display = 'none';
+    document.querySelectorAll('#sxLoad, #sxLoading').forEach(function (e) { e.style.display = 'none'; });   // erste Daten da: Ladeanzeige weg
+    $('marker').style.display = '';
     for (var k in d) {
       sxD[k] = d[k];
       if (!(k === 'soll' && sxDrag) && !(k === 'dauer' && sxDurDrag)) { delete sxPending[k]; delete sxPendingAt[k]; }
@@ -588,5 +648,6 @@
 
   sxPage('main');
   sxFit();
+  try { sxRender(); } catch (e) {}
   setInterval(function () { sxRender(); }, 1000);   // abgelaufene Vormerkungen zurücksetzen
 </script>

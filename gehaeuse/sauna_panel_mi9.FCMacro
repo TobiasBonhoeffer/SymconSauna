@@ -1,0 +1,204 @@
+# -*- coding: utf-8 -*-
+# Sauna-Frontpanel für das Xiaomi Mi 9 – FreeCAD-Makro
+#
+# Erzeugt vier Körper (Lage im Modell = Einbaulage):
+#   "Frontpanel"          – Panel 133 x 171 mm mit Handytasche und zwei Schienen hinten, 8 Vorbohrungen
+#   "Ladebruecke"         – Mitte, hält das kabellose Ladepad (Mulde 5,5 mm tief) und drückt es ans Handy
+#   "Andruckleiste_oben"  – drücken das Handy oben und unten in die Lippe (2 mm Filz/Schaum auf die Mitte)
+#   "Andruckleiste_unten"
+# Brücke und Leisten werden mit M2 x 10 auf die Schienen geschraubt; zum Drucken Rückseite aufs Bett.
+#
+# Benutzung: FreeCAD öffnen -> Makro -> Makros ... -> dieses Makro ausführen.
+# Alle Maße stehen unten als Parameter und können angepasst werden; danach das Makro erneut ausführen.
+#
+# Aufbau: Das Handy wird VON HINTEN eingesetzt. Vorne hält es eine schmale Lippe (LIPPE_BREITE),
+# deren Innenkante abgerundet ist (LIPPE_RADIUS). Die seitlichen Tasten liegen verdeckt in der Tasche.
+# Lage: Vorderseite (sichtbare Seite) liegt bei z = 0, das Panel reicht nach hinten bis z = DICKE.
+# Zum Drucken die Vorderseite nach unten aufs Druckbett legen (glatteste Oberfläche).
+
+import FreeCAD as App
+import Part
+
+# ---------------- Parameter ----------------
+PANEL_B, PANEL_H = 133.0, 171.0   # Außenmaß Panel (Breite x Höhe)
+PANEL_R = 10.0                    # Eckenradius Panel
+DICKE = 4.5                       # Dicke Panel
+LOCH_D = 3.0                      # Befestigungslöcher
+LOCH_RAND = 12.0                  # Lochmitte vom Rand
+
+HANDY_B, HANDY_H = 74.67, 157.5   # Mi 9 laut Hersteller (Dicke 7,61 mm)
+HANDY_R = 9.0                     # Eckenradius des Handys (geschätzt – mit dem Probedruck prüfen)
+SPIEL = 0.15                      # Spiel je Seite (nach Probedruck 1: 0,25 war zu viel)
+
+# Freistellung für die seitlichen Tasten (rechts Lautstärke/Ein, links AI-Taste),
+# gemessen von der Oberkante des Handys
+TASTE_VON, TASTE_BIS = 15.0, 80.0
+TASTE_TIEFE = 1.2                 # wie weit die Aussparung seitlich in den Rahmen geht
+
+# Lippe vorne (hält das Handy, verdeckt die Kante)
+LIPPE_DICKE = 0.4                 # Materialstärke der Lippe vorne (2 Schichten à 0,2 mm)
+LIPPE_BREITE = 1.5                # wie weit die Lippe über den Handyrand ragt (ab Außenkante Handy)
+LIPPE_RADIUS = 0.3                # Rundung der Lippen-Innenkante vorne (< LIPPE_DICKE)
+
+HANDY_DICKE = 7.61
+
+# Schienen hinten am Panel (links und rechts neben dem Handy, ganze Länge -> steifer)
+SCHIENE_INNEN = 39.0              # Innenkante (Handy-Außenkante 37,5 + Freiraum für die Tasten)
+SCHIENE_AUSSEN = 45.5             # Außenkante: Schiene 6,5 mm breit, bündig mit Brücke und Leisten
+TEIL_AUSSEN = 45.5                # Brücke und Leisten: bündig mit der Schienen-Außenkante
+SCHIENE_Y = 76.0                  # Schienen reichen von -76 bis +76 mm
+SPALT = 1.0                       # Abstand Vorderseite Brücke/Leisten <-> Handyrücken
+
+# Ladebrücke in der Mitte
+LADER_D, LADER_H = 56.0, 6.8      # Ladepad: Durchmesser, Dicke
+ANDRUCK = 0.3                     # so viel wird das Ladepad gegen das Handy gedrückt
+BODEN = 2.5                       # Material hinter der Mulde
+BRUECKE_H = 64.0                  # Höhe der Brücke
+KABEL_B = 9.0                     # Kabelkanal nach unten und nach hinten
+
+# Andruckleisten oben und unten
+LEISTE_H, LEISTE_T, LEISTE_Y = 14.0, 4.5, 69.0   # Breite, Dicke, Lage der Mitte
+PAD_B = 16.0                      # Andruckfläche in der Mitte (hier 2 mm Filz/Schaum aufkleben)
+FREI = 3.0                        # Abstand zum Handy außerhalb der Andruckfläche
+KAM_X0, KAM_Y = 10.0, 50.0        # Freiraum für den Kamerabuckel: |x| > 10 im oberen 50-mm-Bereich
+
+# Schrauben M2 x 10 (Gewinde schneidet sich in die Vorbohrung)
+VORBOHR_D = 1.7
+DURCH_D, KOPF_D, KOPF_T = 2.4, 4.6, 3.0     # Durchgangsloch, Senkung, Material unter dem Kopf
+SCHRAUBE_L = 10.0
+
+# ---------------- Hilfsfunktionen ----------------
+def abgerundete_platte(b, h, r, dicke, x0=0.0, y0=0.0):
+    """Quader b x h x dicke, Mitte bei (x0, y0), senkrechte Kanten mit Radius r gerundet."""
+    box = Part.makeBox(b, h, dicke, App.Vector(x0 - b / 2, y0 - h / 2, 0))
+    kanten = [e for e in box.Edges
+              if abs(e.Vertexes[0].Point.x - e.Vertexes[1].Point.x) < 1e-6
+              and abs(e.Vertexes[0].Point.y - e.Vertexes[1].Point.y) < 1e-6]
+    return box.makeFillet(r, kanten) if r > 0 else box
+
+def handy_tasche(extra=1.0):
+    """Tasche von hinten: Handy + Spiel + Tastenfreistellung, von z = LIPPE_DICKE bis hinten."""
+    b = HANDY_B + 2 * SPIEL
+    h = HANDY_H + 2 * SPIEL
+    r = HANDY_R + SPIEL
+    tiefe = DICKE - LIPPE_DICKE + extra
+    form = abgerundete_platte(b, h, r, tiefe)
+    form.translate(App.Vector(0, 0, LIPPE_DICKE))
+    y_oben = h / 2 - TASTE_VON
+    y_unten = h / 2 - TASTE_BIS
+    for seite in (-1, 1):
+        x0 = b / 2 - 0.01 if seite > 0 else -b / 2 - TASTE_TIEFE
+        frei = Part.makeBox(TASTE_TIEFE + 0.01, y_oben - y_unten, tiefe,
+                            App.Vector(x0, y_unten, LIPPE_DICKE))
+        form = form.fuse(frei)
+    if USB_SCHLITZ_B > 0 and USB_SCHLITZ_L > 0:
+        usb = Part.makeBox(USB_SCHLITZ_B, USB_SCHLITZ_L + 1, DICKE + 2 * extra,
+                           App.Vector(-USB_SCHLITZ_B / 2, -h / 2 - USB_SCHLITZ_L, -extra))
+        form = form.fuse(usb)
+    return form.removeSplitter()
+
+def front_oeffnung(extra=1.0):
+    """Sichtöffnung vorne: Handy minus Lippe, geht ganz durch."""
+    b = HANDY_B - 2 * LIPPE_BREITE
+    h = HANDY_H - 2 * LIPPE_BREITE
+    r = max(0.5, HANDY_R - LIPPE_BREITE)
+    form = abgerundete_platte(b, h, r, DICKE + 2 * extra)
+    form.translate(App.Vector(0, 0, -extra))
+    return form
+
+def lippe_runden(teil):
+    """Innenkante der Lippe vorne (z = 0) abrunden; bei Problemen ohne Rundung weiter."""
+    if LIPPE_RADIUS <= 0:
+        return teil
+    gb = (HANDY_B - 2 * LIPPE_BREITE) / 2 + 0.01
+    gh = (HANDY_H - 2 * LIPPE_BREITE) / 2 + 0.01
+    kanten = [e for e in teil.Edges
+              if all(abs(v.Point.z) < 1e-6 and abs(v.Point.x) <= gb and abs(v.Point.y) <= gh for v in e.Vertexes)]
+    try:
+        return teil.makeFillet(LIPPE_RADIUS, kanten)
+    except Exception as ex:
+        print("Rundung der Lippe nicht möglich (%s) – Teil ohne Rundung erzeugt" % ex)
+        return teil
+
+def ausschneiden(rohling):
+    return lippe_runden(rohling.cut(handy_tasche()).cut(front_oeffnung()).removeSplitter())
+
+# ---------------- Geometrie ----------------
+doc = App.ActiveDocument or App.newDocument("SaunaPanel")
+for name in ("Probedruck_Innenrahmen", "Frontpanel", "Halter", "Ladebruecke", "Andruckleiste_oben", "Andruckleiste_unten"):
+    if doc.getObject(name):
+        doc.removeObject(name)
+
+z_handy = LIPPE_DICKE + HANDY_DICKE
+z_platte = z_handy + SPALT                    # Oberkante Schienen = Vorderseite Brücke/Leisten
+z_mulde = z_handy + LADER_H - ANDRUCK         # Boden der Lademulde
+z_hinten = z_mulde + BODEN                    # Rückseite Brücke
+VORBOHR_T = SCHRAUBE_L - KOPF_T + 0.3
+SX = (SCHIENE_INNEN + SCHIENE_AUSSEN) / 2
+schr_bruecke = [(sx * SX, sy * (BRUECKE_H / 2 - 7)) for sx in (-1, 1) for sy in (-1, 1)]
+schr_leiste = [(sx * SX, sy * LEISTE_Y) for sx in (-1, 1) for sy in (-1, 1)]
+
+def quader(x0, y0, x1, y1, z0, z1):
+    return Part.makeBox(x1 - x0, y1 - y0, z1 - z0, App.Vector(x0, y0, z0))
+
+def schraubloecher(teil, liste, z0, z1):
+    for x, y in liste:
+        teil = teil.cut(Part.makeCylinder(DURCH_D / 2, z1 - z0 + 2, App.Vector(x, y, z0 - 1)))
+        teil = teil.cut(Part.makeCylinder(KOPF_D / 2, z1 - z0 - KOPF_T + 1, App.Vector(x, y, z0 + KOPF_T)))
+    return teil
+
+# Frontpanel mit Schienen
+panel = abgerundete_platte(PANEL_B, PANEL_H, PANEL_R, DICKE)
+for sx in (-1, 1):
+    x0, x1 = (SCHIENE_INNEN, SCHIENE_AUSSEN) if sx > 0 else (-SCHIENE_AUSSEN, -SCHIENE_INNEN)
+    panel = panel.fuse(quader(x0, -SCHIENE_Y, x1, SCHIENE_Y, DICKE - 0.01, z_platte))
+panel = ausschneiden(panel.removeSplitter())
+for sx in (-1, 1):
+    for sy in (-1, 1):
+        cx = sx * (PANEL_B / 2 - LOCH_RAND)
+        cy = sy * (PANEL_H / 2 - LOCH_RAND)
+        panel = panel.cut(Part.makeCylinder(LOCH_D / 2, DICKE + 2, App.Vector(cx, cy, -1)))
+for x, y in schr_bruecke + schr_leiste:
+    panel = panel.cut(Part.makeCylinder(VORBOHR_D / 2, VORBOHR_T + 1, App.Vector(x, y, z_platte - VORBOHR_T)))
+o1 = doc.addObject("Part::Feature", "Frontpanel")
+o1.Shape = panel.removeSplitter()
+
+h2 = (HANDY_H + 2 * SPIEL) / 2
+def kamera_frei(teil, z0, z1):
+    y0 = h2 - KAM_Y
+    teil = teil.cut(quader(KAM_X0, y0, SCHIENE_INNEN + 0.5, h2 + 5, z0, z1))
+    return teil.cut(quader(-SCHIENE_INNEN - 0.5, y0, -KAM_X0, h2 + 5, z0, z1))
+
+# Ladebrücke
+br = abgerundete_platte(2 * TEIL_AUSSEN, BRUECKE_H, 6.0, z_hinten - z_platte)
+br.translate(App.Vector(0, 0, z_platte))
+br = br.cut(Part.makeCylinder(LADER_D / 2 + 0.5, z_mulde - z_platte + 0.5, App.Vector(0, 0, z_platte - 0.5)))
+br = br.cut(quader(-KABEL_B / 2, -BRUECKE_H, KABEL_B / 2, 0, z_platte - 0.5, z_mulde))
+br = br.cut(quader(-KABEL_B / 2, -BRUECKE_H / 2 - 1, KABEL_B / 2, -LADER_D / 2 - 0.6, z_platte - 0.5, z_hinten + 1))
+br = kamera_frei(br, z_platte - 1, z_handy + FREI)
+br = schraubloecher(br, schr_bruecke, z_platte, z_hinten)
+o2 = doc.addObject("Part::Feature", "Ladebruecke")
+o2.Shape = br.removeSplitter()
+
+# Andruckleisten
+for sy, name in ((1, "Andruckleiste_oben"), (-1, "Andruckleiste_unten")):
+    l = abgerundete_platte(2 * TEIL_AUSSEN, LEISTE_H, 4.0, LEISTE_T, 0, sy * LEISTE_Y)
+    l.translate(App.Vector(0, 0, z_platte))
+    yc = sy * LEISTE_Y
+    l = l.cut(quader(-SCHIENE_INNEN, yc - LEISTE_H, -PAD_B / 2, yc + LEISTE_H, z_platte - 1, z_handy + FREI))
+    l = l.cut(quader(PAD_B / 2, yc - LEISTE_H, SCHIENE_INNEN, yc + LEISTE_H, z_platte - 1, z_handy + FREI))
+    l = schraubloecher(l, [p for p in schr_leiste if p[1] * sy > 0], z_platte, z_platte + LEISTE_T)
+    o = doc.addObject("Part::Feature", name)
+    o.Shape = l.removeSplitter()
+
+doc.recompute()
+try:
+    import FreeCADGui as Gui
+    o2.ViewObject.ShapeColor = (0.95, 0.55, 0.2)
+    for name in ("Andruckleiste_oben", "Andruckleiste_unten"):
+        doc.getObject(name).ViewObject.ShapeColor = (0.25, 0.45, 0.85)
+    Gui.SendMsgToActiveView("ViewFit")
+except Exception:
+    pass
+print("Panel, Ladebrücke und Andruckleisten erzeugt. Muldentiefe %.1f mm, Schienenhöhe %.2f mm, Schrauben M2 x %d mm" %
+      (z_mulde - z_platte, z_platte - DICKE, int(SCHRAUBE_L)))
