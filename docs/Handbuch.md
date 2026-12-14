@@ -1,6 +1,6 @@
 # Sauna-Steuerung – Handbuch
 
-Stand: 13.12.2026 · Tobias Bonhoeffer
+Stand: 14.12.2026 · Tobias Bonhoeffer
 
 ## Überblick
 
@@ -45,7 +45,7 @@ Die 15 V auf der weißen Ader sind bisher unbeschaltet; der ESP wird per USB ver
 
 ### Adapterplatine
 
-Alles sitzt auf einer Platine, durchgeschleift im Bus: zwei RJ-22-Buchsen (Kontakte 1:1 parallel), ein MAX3485-Modul (3,3 V), ein fertiges Step-down-Modul, das aus den 15 V der weißen Ader 5 V für den XIAO macht, der XIAO selbst und eine Klemme für den Reed-Kontakt. So kann das alte Bedienteil an die zweite Buchse, ohne etwas umzuverdrahten. Der Schaltplan liegt im Repository unter `platine/adapterplatine_schaltplan.svg`.
+Alles sitzt auf einer Platine, durchgeschleift im Bus: zwei RJ-22-Buchsen (Kontakte 1:1 parallel), das Waveshare RS485 Board (3,3 V, SP3485), ein fertiges Step-down-Modul, das aus den 15 V der weißen Ader 5 V für den XIAO macht, der XIAO selbst und eine Klemme für den Reed-Kontakt. So kann das alte Bedienteil an die zweite Buchse, ohne etwas umzuverdrahten. Der Schaltplan liegt im Repository unter `platine/adapterplatine_schaltplan.svg`.
 
 | Teil | Wert / Typ |
 | --- | --- |
@@ -54,28 +54,29 @@ Alles sitzt auf einer Platine, durchgeschleift im Bus: zwei RJ-22-Buchsen (Konta
 | F1 | selbstrückstellende Sicherung (PTC) 200 mA, vor dem Step-down-Modul |
 | D1, D2 | SS14: D1 gegen Verpolung, D2 zwischen Step-down-Ausgang und XIAO-5V (kein Rückspeisen von USB) |
 | U1 | Step-down-Modul, vor dem ersten Anschließen auf 5,0 V einstellen |
-| U2 | MAX3485-Modul: RO→D7, RE+DE→D2, DI→D3, VCC→3V3 |
-| R1 | 120 Ω (Abschluss, über S1-1) |
-| R2, R3 | 680 Ω (Ruhepegel, über S1-2 und S1-3) |
-| R4 | 2,2 kΩ von RE/DE nach GND (hält das Modul auch gegen dessen eigene Pull-ups sicher im Empfang) |
+| U2 | Waveshare RS485 Board (3,3 V): VCC→3V3, GND→GND, RO→D7, DI→D3, RSE→D2; Bus an die Schraubklemme (links B, rechts A), nicht an die RJ11-Buchse |
+| R1 | 120 Ω, sitzt auf dem Waveshare-Board; geschaltet über dessen 2-polige Stiftleiste „B · A“ |
+| R2, R3 | 680 Ω (Ruhepegel, über S1-2 und S1-3, nur bei Bedarf) |
+| R4 | 2,2 kΩ von RSE nach GND (Empfang beim Booten) |
 | R5, R6, C4 | 10 kΩ Pull-up, 1 kΩ in Reihe, 100 nF: Entstörung des Türkontakts |
-| S1 | 4-fach-DIP-Schalter |
+| S1 | 4-fach-DIP-Schalter; S1-1 mit zwei Drähten an die Stiftleiste „B · A“ des Waveshare-Boards |
 | D3 | SM712 (TVS für A/B, optional) |
 
 | Schalter | Funktion | Ein, wenn … |
 | --- | --- | --- |
-| 1 | Abschluss 120 Ω zwischen A und B | die Platine am Busende sitzt (altes Bedienteil abgesteckt) |
-| 2 + 3 | Ruhepegel (Bias): A über 680 Ω nach 3,3 V, B über 680 Ω nach GND | der ESP Master ist; beide Schalter immer gemeinsam |
-| 4 | „Nur mithören“: zieht einen freien GPIO (z. B. D10 / GPIO10) nach GND | das alte Bedienteil angeschlossen ist |
+| 1 | Abschluss 120 Ω (auf dem Waveshare-Board) | die Platine am Busende sitzt (altes Bedienteil abgesteckt) |
+| 2 + 3 | Ruhepegel (Bias): A über 680 Ω nach 3,3 V, B über 680 Ω nach GND | nur bei Lesefehlern, wenn der ESP allein Master ist; beide immer gemeinsam |
+| 4 | „Nur mithören“: zieht D10 / GPIO10 nach GND | das alte Bedienteil angeschlossen ist |
 
-Dazu gehört: Ist das alte Bedienteil angeschlossen, Schalter 1–3 aus und 4 ein. Ist der ESP allein Master, 1–3 ein und 4 aus.
+Dazu gehört: Ist das alte Bedienteil angeschlossen, Schalter 1–3 aus und 4 ein. Ist der ESP allein Master, Schalter 1 ein, 2 und 3 nur bei Lesefehlern ein, 4 aus.
 
 Hinweise zum Bau:
 
 - Beide Buchsen gleich herum bestücken; Adernfarben vor dem ersten Einstecken mit dem Multimeter prüfen (15 V zwischen Weiß und Gelb).
-- Am MAX3485-Modul den 120-Ω-Widerstand zwischen A und B auslöten (stromlos A–B messen: ≈ 120 Ω = noch drauf, meist mit „121“ beschriftet). Bias-Widerstände von A nach VCC und B nach GND ebenfalls entfernen, sonst wirken S1-1 bis S1-3 nicht.
+- Am Waveshare-Board nichts auslöten. Laut Schaltplan (Waveshare, 2014) liegt der 120 Ω zwischen B und der Stiftleiste „B · A“, Bias-Widerstände gibt es keine. Statt eines Jumpers S1-1 per Draht anschließen, oder eine Drahtbrücke stecken bzw. die Stiftleiste offen lassen.
+- Prüfen ohne Strom: A–B mit und ohne Brücke messen (≈ 120 Ω bzw. sehr hoch).
+- Der SP3485 meldet bei offenen Leitungen von selbst „Ruhe“ (Fail-safe). S1-2/S1-3 nur einschalten, wenn der ESP allein Master ist und Lesefehler auftreten.
 - Step-down-Modul vor dem ersten Anschluss des XIAO auf 5,0 V einstellen; viele kommen mit 12 V oder mehr.
-- Ob der Bus schon abgeschlossen ist: alles stromlos, Widerstand zwischen A und B messen. Etwa 120 Ω = ein Ende abgeschlossen, etwa 60 Ω = beide.
 - Stromaufnahme aus den 15 V etwa 40–60 mA. Einmal prüfen, dass die Spannung mit altem Bedienteil und ESP stabil bleibt.
 - Schalter 4 („nur mithören“, D10) braucht noch eine kleine Firmware-Änderung.
 
