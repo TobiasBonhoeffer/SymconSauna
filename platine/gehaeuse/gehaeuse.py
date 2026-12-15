@@ -3,16 +3,16 @@ import trimesh, numpy as np
 from shapely.geometry import box, Point
 OUT='/home/claude/gehaeuse/'
 # --- Platine (Ursprung: vordere linke Ecke, Vorderkante = Seite mit den Steckern) ---
-PCB_B, PCB_T, PCB_D = 90.0, 70.0, 1.5
+PCB_B, PCB_T, PCB_D = 70.0, 90.0, 1.5      # Stecker an der kurzen Seite (70 mm) = Vorderkante
 LOCH_RAND = 2.25
 # --- Stecker (an der Vorderkante, bündig auf der Platine, ragen 2 mm über die Kante) ---
 RJ_X0, RJ_B, RJ_H = 9.5, 23.5, 11.5          # Abstand von links, Breite, Höhe über Platine
 REED_RECHTS, REED_B, REED_H = 27.5, 6.0, 5.0  # Abstand rechte Steckerkante <-> rechte Platinenkante
 LUFT = 0.3                                    # Spiel je Seite in den Ausschnitten
 # --- Gehäuse ---
-WAND, BODEN, DECKE = 2.4, 2.0, 2.0
+WAND, BODEN, DECKE = 2.0, 2.0, 2.0        # 2 mm Wand = 2 mm Überstand der Stecker -> bündig
 HOEHE = 30.0
-SPALT_VORN, SPALT_HINTEN = 0.3, 1.0           # Platine <-> Innenwand
+SPALT_VORN, SPALT_HINTEN = 0.0, 1.0           # Platine liegt vorne direkt an der Wand
 SEITE = 7.5                                   # Platz links/rechts für die Schraubdome
 STEHER_H, STEHER_D, PILOT_PCB = 5.0, 5.0, 1.6 # Platinenhalter für Schrauben 2 x 7
 DOM_D, PILOT_DECKEL, DURCH, KOPF_D, KOPF_UNTEN = 6.5, 2.1, 2.9, 5.6, 2.0  # Schrauben 2,5 x 11
