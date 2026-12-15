@@ -69,6 +69,35 @@ deckel = U(teile)
 cut = schlitze(z_teil - 0.01) + [cyl(PILOT_DECKEL, z_teil - 1, z_teil + 10, x, y) for x, y in dome]
 deckel = D(deckel, U(cut))
 
+# ---------- Gravur auf dem Deckel ----------
+GRAVUR = [("Sauna", 9.0, 14.0), ("Controller", 7.0, 1.0), ("ESP32-C3", 4.5, -11.0)]   # Text, Schrifthöhe (mm), Lage über Deckelmitte (mm)
+GRAVUR_TIEFE = 0.6
+def text_poly(txt, hoehe):
+    from matplotlib.textpath import TextPath
+    from matplotlib.font_manager import FontProperties
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    pfad = TextPath((0, 0), txt, size=10, prop=FontProperties(family='DejaVu Sans', weight='bold'))
+    ergebnis = Polygon()
+    for ring in pfad.to_polygons():
+        if len(ring) >= 3:
+            ergebnis = ergebnis.symmetric_difference(Polygon(ring).buffer(0))   # Innenräume (o, e, a ...) bleiben stehen
+    x0, y0, x1, y1 = ergebnis.bounds
+    from shapely import affinity
+    k = hoehe / (y1 - y0)                     # Höhe der Großbuchstaben = Schrifthöhe
+    ergebnis = affinity.scale(ergebnis, k, k, origin=(0, 0))
+    x0, y0, x1, y1 = ergebnis.bounds
+    return affinity.translate(ergebnis, -(x0 + x1) / 2, -(y0 + y1) / 2)
+mx, my = (ix0 + ix1) / 2, (iy0 + iy1) / 2
+gravur = []
+for txt, h, dy in GRAVUR:
+    from shapely import affinity
+    p = affinity.translate(text_poly(txt, h), mx, my + dy)
+    for g in getattr(p, 'geoms', [p]):
+        gravur.append(ex(g, HOEHE - GRAVUR_TIEFE, HOEHE + 1))
+    print('Gravur', txt, 'Breite', round(p.bounds[2] - p.bounds[0], 1), 'mm')
+deckel = D(deckel, U(gravur))
+
 # ---------- Probedruck: vordere Leiste mit den zwei vorderen Platinenhaltern ----------
 TIEFE = 12.0
 p_aussen = rrect(ox0, oy0, ox1, iy0 + TIEFE, 3.0).intersection(box(ox0, oy0, ox1, iy0 + TIEFE))
