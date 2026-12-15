@@ -17,6 +17,7 @@ SEITE = 7.5                                   # Platz links/rechts für die Schr
 STEHER_H, STEHER_D, PILOT_PCB = 5.0, 5.0, 1.6 # Platinenhalter für Schrauben 2 x 7
 DOM_D, PILOT_DECKEL, DURCH, KOPF_D, KOPF_UNTEN = 6.5, 2.1, 2.9, 5.6, 2.0  # Schrauben 2,5 x 11
 WANDLOCH_D = 4.5                              # zwei Löcher im Boden zum Anschrauben
+WANDLOECHER = False                           # Gehäuse wird nicht an die Wand geschraubt
 LIPPE_T, LIPPE_H = 1.2, 2.0                   # Führungslippe des Deckels (Seitenwände)
 
 z_pcb_u = BODEN + STEHER_H
@@ -50,7 +51,7 @@ unterteil = U(teile)
 cut = [cyl(PILOT_PCB, z_pcb_u - 5.5, z_pcb_u + 1, x, y) for x, y in steher]
 for x, y in dome:
     cut += [cyl(KOPF_D, -1, z_teil - KOPF_UNTEN, x, y), cyl(DURCH, -1, z_teil + 1, x, y)]
-for x in (PCB_B * 0.3, PCB_B * 0.7):
+for x in ((PCB_B * 0.3, PCB_B * 0.7) if WANDLOECHER else ()):
     cut += [cyl(WANDLOCH_D, -1, BODEN + 1, x, PCB_T / 2)]
     r = WANDLOCH_D / 2 + 2.2                    # Senkung 90° für Senkkopfschrauben, Kopf liegt innen auf dem Boden
     k = trimesh.creation.cone(radius=r, height=r, sections=40)
