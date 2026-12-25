@@ -33,3 +33,10 @@ ESP-Konfiguration: `akku_min`, `akku_max`). Kommt 15 Minuten lang keine Meldung,
 Optional meldet das Panel auch die Akkutemperatur („Wandpanel Akkutemperatur“); ab 40 °C wird nicht geladen, erst unter 35 °C wieder
 (`akku_heiss`, `akku_kuehl`).
 Ist in der Instanz eine Steckdose für das Ladepad eingetragen, schaltet das Modul sie automatisch.
+
+## Strompreise
+
+In der Instanz drei Preise in ct/kWh eintragen (Solar, Batterie, Netz). Das Modul schickt alle 10 Minuten
+den passenden Preis an die Sauna. Welche Quelle gilt, bestimmt die Variable „Strom-Quelle“:
+fest Solar/Batterie/Netz oder „Automatisch“. Automatisch heißt: „Solar“ ab der eingestellten PV-Leistung,
+sonst „Batterie“ ab dem eingestellten Akkustand, sonst „Netz“ (PV- und Akku-Variable optional).

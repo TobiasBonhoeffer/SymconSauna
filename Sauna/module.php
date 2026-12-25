@@ -66,6 +66,16 @@ class Sauna extends IPSModule
         parent::Create();
         $this->RegisterPropertyString('Topic', 'sauna');
         $this->RegisterPropertyInteger('Ladesteckdose', 0);   // Schaltvariable der Steckdose des Ladepads (0 = keine)
+        // Strompreise (ct/kWh) – werden alle 10 Minuten an die Sauna geschickt
+        $this->RegisterPropertyFloat('PreisSolar', 8.0);
+        $this->RegisterPropertyFloat('PreisBatterie', 8.0);
+        $this->RegisterPropertyFloat('PreisNetz', 32.0);
+        // automatische Wahl der Quelle (optional)
+        $this->RegisterPropertyInteger('VarPV', 0);            // PV-Leistung in W
+        $this->RegisterPropertyInteger('PVSchwelle', 9000);    // ab dieser PV-Leistung gilt „Solar“
+        $this->RegisterPropertyInteger('VarAkku', 0);          // Akkustand in %
+        $this->RegisterPropertyInteger('AkkuSchwelle', 30);    // ab diesem Akkustand gilt „Batterie“
+        $this->RegisterTimer('StromTimer', 0, 'SAUNA_StromSenden($_IPS[\'TARGET\']);');
         $this->RegisterAttributeString('Favoriten', '[{"modus":0,"soll":90,"dauer":60},{"modus":0,"soll":75,"dauer":90},{"modus":1,"soll":60,"dauer":60,"feuchte":3},null]');
         // eigene Kachel in der Kachel-Visualisierung (HTML-SDK)
         $this->SetVisualizationType(1);
@@ -133,6 +143,18 @@ class Sauna extends IPSModule
                 $this->DisableAction($ident);
             }
         }
+
+        // Strom-Quelle: Automatisch (nach PV/Akku, sonst Netz) oder fest gewählt
+        if (!IPS_VariableProfileExists('Sauna.Quelle')) {
+            IPS_CreateVariableProfile('Sauna.Quelle', 1);
+        }
+        IPS_SetVariableProfileIcon('Sauna.Quelle', 'Electricity');
+        foreach ([0 => 'Automatisch', 1 => 'Solar', 2 => 'Batterie', 3 => 'Netz'] as $w => $t) {
+            IPS_SetVariableProfileAssociation('Sauna.Quelle', $w, $t, '', -1);
+        }
+        $this->RegisterVariableInteger('quelle_wahl', 'Strom-Quelle', 'Sauna.Quelle', 45);
+        $this->EnableAction('quelle_wahl');
+        $this->SetTimerInterval('StromTimer', 600 * 1000);
 
         // nur Nachrichten zu unserem Präfix empfangen (Schrägstrich ggf. als \/ maskiert)
         $prefix = preg_quote(trim($this->ReadPropertyString('Topic'), '/'));
@@ -230,6 +252,11 @@ class Sauna extends IPSModule
             }
             return;
         }
+        if ($Ident == 'quelle_wahl') {
+            $this->SetValue('quelle_wahl', (int) $Value);
+            $this->StromSenden();
+            return;
+        }
         if (!isset(self::FELDER[$Ident]) || !self::FELDER[$Ident][3]) {
             throw new Exception('Variable ist nicht schaltbar: ' . $Ident);
         }
@@ -276,6 +303,28 @@ class Sauna extends IPSModule
     public function Strom(string $Quelle, float $PreisCent)
     {
         $this->senden(['strom_quelle' => $Quelle, 'strom_preis' => $PreisCent]);
+    }
+
+    // Aktuelle Quelle bestimmen und Preis an die Sauna schicken (Timer alle 10 min, oder von Hand)
+    public function StromSenden()
+    {
+        $wahl = (int) @$this->GetValue('quelle_wahl');
+        $quelle = [1 => 'solar', 2 => 'batterie', 3 => 'netz'][$wahl] ?? '';
+        if ($quelle === '') {
+            $quelle = 'netz';
+            $pv = $this->ReadPropertyInteger('VarPV');
+            $akku = $this->ReadPropertyInteger('VarAkku');
+            if ($pv > 0 && IPS_VariableExists($pv) && GetValue($pv) >= $this->ReadPropertyInteger('PVSchwelle')) {
+                $quelle = 'solar';
+            } elseif ($akku > 0 && IPS_VariableExists($akku) && GetValue($akku) >= $this->ReadPropertyInteger('AkkuSchwelle')) {
+                $quelle = 'batterie';
+            }
+        }
+        $preis = ['solar' => 'PreisSolar', 'batterie' => 'PreisBatterie', 'netz' => 'PreisNetz'][$quelle];
+        if (!$this->HasActiveParent()) {
+            return;
+        }
+        $this->senden(['strom_quelle' => $quelle, 'strom_preis' => round($this->ReadPropertyFloat($preis), 2)]);
     }
 
     // Kostenprognose (aus dem Prognose-Skript): Ampel 0 (grün) … 100 (rot)

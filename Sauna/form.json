@@ -13,12 +13,73 @@
             "type": "SelectVariable",
             "name": "Ladesteckdose",
             "caption": "Steckdose des Ladepads (optional): wird nach „Wandpanel soll laden“ geschaltet"
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Strompreise (werden alle 10 Minuten an die Sauna geschickt)",
+            "items": [
+                {
+                    "type": "NumberSpinner",
+                    "name": "PreisSolar",
+                    "caption": "Solar (ct/kWh)",
+                    "digits": 1,
+                    "minimum": 0
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "PreisBatterie",
+                    "caption": "Batterie (ct/kWh)",
+                    "digits": 1,
+                    "minimum": 0
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "PreisNetz",
+                    "caption": "Netz (ct/kWh)",
+                    "digits": 1,
+                    "minimum": 0
+                },
+                {
+                    "type": "Label",
+                    "caption": "Welche Quelle gilt: Variable „Strom-Quelle“. Bei „Automatisch“ nach den Werten unten, sonst Netz."
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "VarPV",
+                    "caption": "PV-Leistung in W (optional)"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "PVSchwelle",
+                    "caption": "„Solar“ ab PV-Leistung",
+                    "suffix": " W",
+                    "minimum": 0
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "VarAkku",
+                    "caption": "Akkustand in % (optional)"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "AkkuSchwelle",
+                    "caption": "„Batterie“ ab Akkustand",
+                    "suffix": " %",
+                    "minimum": 0,
+                    "maximum": 100
+                }
+            ]
         }
     ],
     "actions": [
         {
             "type": "Label",
             "caption": "Status kommt über <Präfix>/state, Befehle gehen an <Präfix>/set."
+        },
+        {
+            "type": "Button",
+            "caption": "Strompreis jetzt senden",
+            "onClick": "SAUNA_StromSenden($id);"
         }
     ]
 }
