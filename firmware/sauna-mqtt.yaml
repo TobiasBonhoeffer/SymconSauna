@@ -588,7 +588,7 @@ script:
               bool an = x["kommunikation"].as<bool>();
               if (!an && !id(polling_pause)) { id(polling_pause) = true; id(pause_start) = millis();
                 ESP_LOGW("master", "KOMMUNIKATIONSTEST: Kommunikation angehalten "); }
-              if (an && id(polling_pause)) { ESP_LOGW("master", "KOMMUNIKATIONSTEST: fortgesetzt nach %u s", (millis() - id(pause_start)) / 1000);
+              if (an && id(polling_pause)) { ESP_LOGW("master", "KOMMUNIKATIONSTEST: fortgesetzt nach %u s", (unsigned) ((millis() - id(pause_start)) / 1000));
                 id(polling_pause) = false; }
             }
             // Stromdaten für die Kostenanzeige, z. B. {"strom_quelle":"solar","strom_preis":0}
@@ -729,7 +729,7 @@ button:
     name: "Test Watchdog: Kommunikation fortsetzen"
     on_press:
       - lambda: |-
-          if (id(polling_pause)) ESP_LOGW("master", "WATCHDOG-TEST: fortgesetzt nach %u s", (millis() - id(pause_start)) / 1000);
+          if (id(polling_pause)) ESP_LOGW("master", "WATCHDOG-TEST: fortgesetzt nach %u s", (unsigned) ((millis() - id(pause_start)) / 1000));
           id(polling_pause) = false;
   - platform: template
     name: "Werkzeug: Marker setzen"
@@ -925,7 +925,7 @@ interval:
           }
           if (id(polling_pause) && id(phase) != 3) {         // Watchdog-Test: schweigen
             static uint32_t last_log = 0;
-            if (millis() - last_log > 10000) { ESP_LOGW("master", "WATCHDOG-TEST: seit %u s keine Kommunikation", (millis() - id(pause_start)) / 1000); last_log = millis(); }
+            if (millis() - last_log > 10000) { ESP_LOGW("master", "WATCHDOG-TEST: seit %u s keine Kommunikation", (unsigned) ((millis() - id(pause_start)) / 1000)); last_log = millis(); }
             return;
           }
           auto *u = id(saunabus); auto *de = id(de_pin);
