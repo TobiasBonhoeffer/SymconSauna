@@ -45,7 +45,7 @@ Die 15 V auf der weißen Ader sind bisher unbeschaltet; der ESP wird per USB ver
 
 ### Adapterplatine
 
-Alles sitzt auf einer Platine, durchgeschleift im Bus: zwei RJ-22-Buchsen (Kontakte 1:1 parallel), das Waveshare RS485 Board (3,3 V, SP3485), ein fertiges Step-down-Modul, das aus den 15 V der weißen Ader 5 V für den XIAO macht, der XIAO selbst und eine Klemme für den Reed-Kontakt. So kann das alte Bedienteil an die zweite Buchse, ohne etwas umzuverdrahten. Der Schaltplan liegt im Repository unter `platine/adapterplatine_schaltplan.svg`.
+Alles sitzt auf einer Platine, durchgeschleift im Bus: zwei RJ-22-Buchsen (Kontakte 1:1 parallel), das Waveshare RS485 Board (3,3 V, SP3485), ein fertiges Step-down-Modul, das aus den 15 V der weißen Ader 5 V für den XIAO macht, der XIAO selbst und eine Klemme für den Reed-Kontakt. So kann das alte Bedienteil an die zweite Buchse, ohne etwas umzuverdrahten. Der Schaltplan liegt im Repository unter `docs/platine/adapterplatine_schaltplan.svg`.
 
 | Teil | Wert / Typ |
 | --- | --- |
@@ -196,7 +196,7 @@ Broker, Port, Benutzer, Passwort und Client-ID werden auf der ESPHome-Seite eing
 
 - `logger: baud_rate: 0` – USB-Log aus; blockierende USB-Ausgabe hatte den Task-Watchdog ausgelöst.
 - `CONFIG_LWIP_MAX_SOCKETS: 20` – genug Sockets für mehrere offene Weboberflächen (ESPHome 2026.11 verlangt mindestens 20).
-- `secrets.yaml` (nicht im Repository): `wifi_ssid`, `wifi_password` und `panel_key`. Vorlage: `firmware/secrets.example.yaml`.
+- `secrets.yaml` (nicht im Repository): `wifi_ssid`, `wifi_password` und `panel_key`. Vorlage: `docs/firmware/secrets.example.yaml`.
 - `substitutions`: `ofen_w` 9000, `verdampfer_w` 2000, MQTT-Präfix, `akku_min` 40, `akku_max` 70, `akku_heiss` 40, `akku_kuehl` 35.
 
 ## Bedienung
@@ -225,7 +225,7 @@ Broker, Port, Benutzer, Passwort und Client-ID werden auf der ESPHome-Seite eing
 - Modul „Sauna“ aus dem Repository `TobiasBonhoeffer/SymconSauna` (Module Control). Die Instanz hängt an einem MQTT-Server bzw. -Client als Parent und bringt alle Variablen und die Kachel mit.
 - Funktionen für Skripte: `SAUNA_Licht`, `SAUNA_Solltemperatur`, `SAUNA_Starten` (nur mit Freigabe), `SAUNA_Beenden`, `SAUNA_Strom`, `SAUNA_Prognose`.
 - Wandpanel-Akku: Variablen „Wandpanel Akku“, „lädt“, „Akkutemperatur“, „zu warm“ und „soll laden“. Unter „Steckdose des Ladepads“ die Schaltvariable der Steckdose eintragen, dann schaltet das Modul sie selbst.
-- Kostenprognose: Skript `symcon/sauna_prognose.php` anlegen, oben die Variablen-IDs (PV-Leistung, PV-Prognose, Akkustand, Außentemperatur) und Preise eintragen, einmal ausführen. Es rechnet dann alle 10 min und schickt Ampel (0 grün … 100 rot), Euro-Betrag und Netzanteil an die Sauna.
+- Kostenprognose: Skript `docs/symcon/sauna_prognose.php` anlegen, oben die Variablen-IDs (PV-Leistung, PV-Prognose, Akkustand, Außentemperatur) und Preise eintragen, einmal ausführen. Es rechnet dann alle 10 min und schickt Ampel (0 grün … 100 rot), Euro-Betrag und Netzanteil an die Sauna.
 
 ## Installation, Update und Dateien
 
@@ -234,21 +234,21 @@ Alle Dateien liegen im Repository TobiasBonhoeffer/SymconSauna (privat) und zus�
 | Pfad im Repository | Zweck |
 | --- | --- |
 | library.json, Sauna/ | Symcon-Modul „Sauna“ mit Kachel (Module Control lädt es direkt) |
-| firmware/sauna-mqtt.yaml | aktuelle Firmware (Master, MQTT, Weboberfläche, Wandpanel-Akku) |
-| firmware/sauna\_bus.h | Busfunktionen (9. Bit, ACK, Register lesen/schreiben) |
-| firmware/sauna\_ui.js | eigene Weboberfläche, wird von ESPHome mit ausgeliefert |
-| firmware/secrets.example.yaml | Vorlage für secrets.yaml (WLAN, Panel-Schlüssel) |
-| firmware/werkzeuge/ | frühere Firmwares zum Mitschneiden und Testen |
-| symcon/sauna\_prognose.php | Kostenprognose für die Ampel |
-| gehaeuse/sauna\_panel\_mi9\_frontpanel.stl | Frontpanel 133 × 171 × 4,5 mm mit Schienen, Vorderseite aufs Bett |
-| gehaeuse/sauna\_panel\_mi9\_ladebruecke\_druckfertig.stl | Ladebrücke mit 5,5 mm tiefer Mulde für das Ladepad |
-| gehaeuse/sauna\_panel\_mi9\_andruckleisten\_druckfertig.stl | zwei Andruckleisten oben und unten |
-| gehaeuse/sauna\_panel\_mi9.FCMacro | FreeCAD-Makro mit allen Maßen als Parametern |
-| platine/adapterplatine\_schaltplan.svg / .png | Schaltplan der Adapterplatine |
+| docs/firmware/sauna-mqtt.yaml | aktuelle Firmware (Master, MQTT, Weboberfläche, Wandpanel-Akku) |
+| docs/firmware/sauna\_bus.h | Busfunktionen (9. Bit, ACK, Register lesen/schreiben) |
+| docs/firmware/sauna\_ui.js | eigene Weboberfläche, wird von ESPHome mit ausgeliefert |
+| docs/firmware/secrets.example.yaml | Vorlage für secrets.yaml (WLAN, Panel-Schlüssel) |
+| docs/firmware/werkzeuge/ | frühere Firmwares zum Mitschneiden und Testen |
+| docs/symcon/sauna\_prognose.php | Kostenprognose für die Ampel |
+| docs/gehaeuse/sauna\_panel\_mi9\_frontpanel.stl | Frontpanel 133 × 171 × 4,5 mm mit Schienen, Vorderseite aufs Bett |
+| docs/gehaeuse/sauna\_panel\_mi9\_ladebruecke\_druckfertig.stl | Ladebrücke mit 5,5 mm tiefer Mulde für das Ladepad |
+| docs/gehaeuse/sauna\_panel\_mi9\_andruckleisten\_druckfertig.stl | zwei Andruckleisten oben und unten |
+| docs/gehaeuse/sauna\_panel\_mi9.FCMacro | FreeCAD-Makro mit allen Maßen als Parametern |
+| docs/platine/adapterplatine\_schaltplan.svg / .png | Schaltplan der Adapterplatine |
 
 ### Firmware flashen
 
-1. Den Ordner `firmware/` in den ESPHome-Ordner kopieren; `secrets.example.yaml` zu `secrets.yaml` umbenennen und WLAN-Daten und Panel-Schlüssel eintragen.
+1. Den Ordner `docs/firmware/` in den ESPHome-Ordner kopieren; `secrets.example.yaml` zu `secrets.yaml` umbenennen und WLAN-Daten und Panel-Schlüssel eintragen.
 2. Erstes Mal per USB: `esphome run sauna-mqtt.yaml`.
 3. Danach per WLAN: `esphome run sauna-mqtt.yaml --device <IP>` oder über `http://<IP>/?esphome=1` die fertige .bin hochladen.
 4. Nach dem Flashen startet der ESP in „Aus“; Master-Betrieb ist standardmäßig an.

@@ -3,14 +3,15 @@
 Eigene Steuerung für eine WEKA-Sauna mit KLSA-Modulen (Ofen MS_OS1, Verdampfer MS_VD1):
 ein XIAO ESP32-C3 ersetzt das Bedienteil am RS-485-Bus, mit Weboberfläche, MQTT und diesem Symcon-Modul.
 Ausführliches Handbuch inkl. Busprotokoll: [docs/Handbuch.md](docs/Handbuch.md).
+Alles außer dem Symcon-Modul liegt unter `docs/`, weil Symcon im Hauptordner nur Modulordner (und wenige Ausnahmen wie `docs/`) akzeptiert.
 
 | Ordner | Inhalt |
 | --- | --- |
 | `Sauna/` | Symcon-Modul „Sauna“ (wird von der Module Control geladen) |
-| `firmware/` | ESPHome-Firmware (`sauna-mqtt.yaml`, `sauna_bus.h`, `sauna_ui.js`), Vorlage `secrets.example.yaml`, frühere Test-Firmwares |
-| `symcon/` | Skript für die Kostenprognose |
-| `gehaeuse/` | 3D-Druck: Frontpanel, Ladebrücke, Andruckleisten (STL) und FreeCAD-Makro |
-| `platine/` | Schaltplan der Adapterplatine |
+| `docs/firmware/` | ESPHome-Firmware (`sauna-mqtt.yaml`, `sauna_bus.h`, `sauna_ui.js`), Vorlage `secrets.example.yaml`, frühere Test-Firmwares |
+| `docs/symcon/` | Skript für die Kostenprognose |
+| `docs/gehaeuse/` | 3D-Druck: Frontpanel, Ladebrücke, Andruckleisten (STL) und FreeCAD-Makro |
+| `docs/platine/` | Schaltplan der Adapterplatine |
 | `docs/` | Handbuch |
 
 ## Symcon-Modul
