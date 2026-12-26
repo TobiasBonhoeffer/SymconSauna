@@ -97,6 +97,11 @@ class Sauna extends IPSModule
                 $d[$ident] = GetValue($id);
             }
         }
+        foreach (['strom_quelle', 'phase'] as $k) {   // die Kachel rechnet mit Kleinschreibung
+            if (isset($d[$k])) {
+                $d[$k] = mb_strtolower((string) $d[$k]);
+            }
+        }
         $nulls = json_decode($this->GetBuffer('nulls'), true);
         if (is_array($nulls)) {
             foreach ($nulls as $n) {
@@ -223,6 +228,12 @@ class Sauna extends IPSModule
                     case 1: $v = (int) $werte[$ident]; break;
                     case 2: $v = (float) $werte[$ident]; break;
                     default: $v = (string) $werte[$ident];
+                }
+                if ($ident == 'phase') {
+                    $v = mb_strtoupper(mb_substr($v, 0, 1)) . mb_substr($v, 1);   // Anzeige groß
+                }
+                if ($ident == 'strom_quelle') {
+                    $v = ['solar' => 'Solar', 'batterie' => 'Batterie', 'netz' => 'Netz', 'mix' => 'Mix'][$v] ?? ucfirst($v);   // Anzeige groß
                 }
             }
             if ($this->GetValue($ident) !== $v) {
