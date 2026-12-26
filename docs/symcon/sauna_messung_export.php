@@ -6,13 +6,14 @@
 // ---- Einstellungen ----
 $von = '2026-12-27 15:00';   // Beginn: etwas vor dem Einschalten der Sauna
 $bis = '2026-12-27 18:00';   // Ende: etwas nach dem Ausschalten
-$verbrauch = 25285;           // Verbrauchs-/Leistungsvariable (Zähler)
+$leistung  = 25285;           // aktueller Verbrauch (Leistung)
+$zaehler   = 38243;           // Zählerstand (Energie)
 
 // ---- ab hier nichts ändern ----
 $archiv = IPS_GetInstanceListByModuleID('{43192F0B-135B-4CE7-A0A7-1475603F3060}')[0];
 $sauna  = IPS_GetInstanceListByModuleID('{0B02A3DF-EAD3-46AE-B8F8-C6111692358D}')[0];
 
-$variablen = ['verbrauch' => $verbrauch];
+$variablen = ['leistung' => $leistung, 'zaehler' => $zaehler];
 foreach (['ist', 'soll', 'phase', 'ofen_heizt', 'modus', 'tuer_offen', 'leistung_w', 'sitzung_kwh'] as $ident) {
     $id = @IPS_GetObjectIDByIdent($ident, $sauna);
     if ($id) {
