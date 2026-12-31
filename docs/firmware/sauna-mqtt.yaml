@@ -5,7 +5,7 @@
 #   ${mqtt_prefix}/state  -> alle Werte als ein JSON-Objekt (bei jeder Änderung, sonst jede Minute)
 #   ${mqtt_prefix}/set    <- Befehle als JSON, z. B. {"licht":true} {"soll":90} {"dauer":10}
 #                            {"master":true} {"aktion":"standby"|"bereit"|"beenden"}
-#                            {"aktion":"starten"} nur bei aktiver Fernstart-Freigabe; {"freigabe":false} hebt sie auf
+#                            {"aktion":"starten"} nur bei aktiver Fernstart-Freigabe (am Panel mit Schlüssel direkt); {"freigabe":false} hebt sie auf
 #                            {"strom_quelle":"solar","strom_preis":0}  (Kostenanzeige; Preis in ct/kWh)
 #                            {"fav_apply":0} {"fav_set":{"slot":0,"modus":0,"soll":90,"dauer":60,"feuchte":5}}
 #                            {"handy_akku":57,"handy_laedt":true,"handy_temp":31.5}  (Akku des Wandpanels; kommt vom Panel bzw. MacroDroid)
@@ -265,6 +265,9 @@ globals:
   - id: phase            # 0 Standby, 1 Bereit, 2 Sitzung, 3 Ausschalten
     type: int
     initial_value: '4'
+  - id: start_lokal      # Start kommt vom Panel an der Sauna (Schlüssel) -> keine Freigabe nötig
+    type: bool
+    initial_value: 'false'
   - id: licht_auto       # Standby wurde nur fürs Licht aktiviert (Licht aus -> wieder Aus)
     type: bool
     initial_value: 'false'
@@ -654,9 +657,14 @@ script:
               if (a == "standby") id(btn_standby).press();
               else if (a == "bereit") id(btn_bereit).press();
               else if (a == "beenden") id(btn_beenden).press();
-              // Start von überall (Weboberfläche, Symcon), aber nur bei aktiver Fernstart-Freigabe,
-              // Master-Betrieb und geschlossener Tür – das prüft der Knopf selbst
-              else if (a == "starten") id(btn_starten).press();
+              // Start: am Panel an der Sauna (Weboberfläche mit Schlüssel) direkt, von überall sonst
+              // (Weboberfläche ohne Schlüssel, Symcon) nur mit Fernstart-Freigabe; Master-Betrieb und
+              // geschlossene Tür prüft der Knopf selbst
+              else if (a == "starten") {
+                id(start_lokal) = quelle == "web" && x["key"].is<const char*>() && x["key"].as<std::string>() == "${panel_key}";
+                id(btn_starten).press();
+                id(start_lokal) = false;
+              }
               else ESP_LOGW("mqtt_json", "Unbekannte oder gesperrte Aktion: %s", a.c_str());
             }
             // Favoriten (4 feste Plätze, im ESP gespeichert – gemeinsam für Symcon, Weboberfläche und Panel)
@@ -717,12 +725,12 @@ button:
     on_press:
       - lambda: |-
           if (!id(master).state) { ESP_LOGW("master", "Erst Master-Betrieb einschalten"); return; }
-          if (!id(start_erlaubt).state) { ESP_LOGW("master", "Start gesperrt: 'Start erlaubt' ist aus"); return; }
+          if (!id(start_erlaubt).state && !id(start_lokal)) { ESP_LOGW("master", "Start gesperrt: keine Fernstart-Freigabe (Start am Panel geht direkt)"); return; }
           if (id(tuer).state) { ESP_LOGW("master", "Start gesperrt: Tür ist offen"); return; }
           id(phase) = 2; id(licht_auto) = false; id(sitzung_start) = millis();
           id(energie_wh) = 0; id(kosten_ct) = 0;
           id(start_erlaubt).turn_off();   // jede Freigabe erlaubt genau einen Start
-          ESP_LOGW("master", "Sitzung gestartet, Soll %d °C, Dauer %d min - Freigabe verbraucht", id(soll_temp), id(max_min));
+          ESP_LOGW("master", "Sitzung gestartet (%s), Soll %d °C, Dauer %d min", id(start_lokal) ? "am Panel" : "Fernstart, Freigabe verbraucht", id(soll_temp), id(max_min));
   - platform: template
     id: btn_beenden
     name: "Sitzung beenden"
