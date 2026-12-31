@@ -1,6 +1,6 @@
 # Sauna-Steuerung – Handbuch
 
-Stand: 14.12.2026 · Tobias Bonhoeffer
+Stand: 31.12.2026 · Tobias Bonhoeffer
 
 ## Überblick
 
@@ -55,27 +55,28 @@ Alles sitzt auf einer Platine, durchgeschleift im Bus: zwei RJ-22-Buchsen (Konta
 | D1, D2 | SS14: D1 gegen Verpolung, D2 zwischen Step-down-Ausgang und XIAO-5V (kein Rückspeisen von USB) |
 | U1 | Step-down-Modul, vor dem ersten Anschließen auf 5,0 V einstellen |
 | U2 | Waveshare RS485 Board (3,3 V): VCC→3V3, GND→GND, RO→D7, DI→D3, RSE→D2; Bus an die Schraubklemme (links B, rechts A), nicht an die RJ11-Buchse |
-| R1 | 120 Ω, sitzt auf dem Waveshare-Board; geschaltet über dessen 2-polige Stiftleiste „B · A“ |
-| R2, R3 | 680 Ω (Ruhepegel, über S1-2 und S1-3, nur bei Bedarf) |
+| R1 | 120 Ω, sitzt auf dem Waveshare-Board und ist immer aktiv (gemessen: A–B ≈ 120 Ω ohne Brücke an der Stiftleiste „B · A“) |
+| R2, R3 | 680 Ω Ruhepegel (Bias) über S1-2 und S1-3; im Master-Betrieb nötig, weil das Waveshare-Board keine Bias-Widerstände hat |
 | R4 | 2,2 kΩ von RSE nach GND (Empfang beim Booten) |
 | R5, R6, C4 | 10 kΩ Pull-up, 1 kΩ in Reihe, 100 nF: Entstörung des Türkontakts |
-| S1 | 4-fach-DIP-Schalter; S1-1 mit zwei Drähten an die Stiftleiste „B · A“ des Waveshare-Boards |
+| S1 | 4-fach-DIP-Schalter; S1-1 mit zwei Drähten an die Stiftleiste „B · A“ des Waveshare-Boards (siehe Hinweis unten: S1-1 aus lassen) |
 | D3 | SM712 (TVS für A/B, optional) |
 
 | Schalter | Funktion | Ein, wenn … |
 | --- | --- | --- |
-| 1 | Abschluss 120 Ω (auf dem Waveshare-Board) | die Platine am Busende sitzt (altes Bedienteil abgesteckt) |
-| 2 + 3 | Ruhepegel (Bias): A über 680 Ω nach 3,3 V, B über 680 Ω nach GND | nur bei Lesefehlern, wenn der ESP allein Master ist; beide immer gemeinsam |
-| 4 | „Nur mithören“: zieht D10 / GPIO10 nach GND | das alte Bedienteil angeschlossen ist |
+| 1 | ursprünglich: Abschluss 120 Ω schalten | **nie – immer AUS lassen.** Der 120 Ω ist auf dem Modul fest aktiv; mit S1-1 EIN wurden zwischen A und B ≈ 1 Ω gemessen und das Senden schlug fehl. Noch nicht endgültig geklärt, ob S1-1 den Bus wirklich kurzschließt (Gegentest steht aus) |
+| 2 + 3 | Ruhepegel (Bias): A über 680 Ω nach 3,3 V, B über 680 Ω nach GND | **im Master-Betrieb immer EIN**, beide gemeinsam |
+| 4 | „Nur mithören“: zieht D10 / GPIO10 nach GND | ohne Wirkung, in der Firmware noch nicht umgesetzt (stattdessen „Master-Betrieb“ ausschalten) |
 
-Dazu gehört: Ist das alte Bedienteil angeschlossen, Schalter 1–3 aus und 4 ein. Ist der ESP allein Master, Schalter 1 ein, 2 und 3 nur bei Lesefehlern ein, 4 aus.
+Dazu gehört (Stand 31.12.2026, getestet): S1-1 AUS, S1-2 EIN, S1-3 EIN, S1-4 egal. Mit angeschlossenem altem Bedienteil stören S1-2/S1-3 nicht (Mithören funktioniert); der ESP muss dann im Mithörmodus sein (Master-Betrieb aus).
 
 Hinweise zum Bau:
 
 - Beide Buchsen gleich herum bestücken; Adernfarben vor dem ersten Einstecken mit dem Multimeter prüfen (15 V zwischen Weiß und Gelb).
-- Am Waveshare-Board nichts auslöten. Laut Schaltplan (Waveshare, 2014) liegt der 120 Ω zwischen B und der Stiftleiste „B · A“, Bias-Widerstände gibt es keine. Statt eines Jumpers S1-1 per Draht anschließen, oder eine Drahtbrücke stecken bzw. die Stiftleiste offen lassen.
-- Prüfen ohne Strom: A–B mit und ohne Brücke messen (≈ 120 Ω bzw. sehr hoch).
-- Der SP3485 meldet bei offenen Leitungen von selbst „Ruhe“ (Fail-safe). S1-2/S1-3 nur einschalten, wenn der ESP allein Master ist und Lesefehler auftreten.
+- Am Waveshare-Board nichts auslöten. Anders als zuerst aus dem Waveshare-Schaltplan gelesen, ist der 120 Ω auf dem Board **fest aktiv** (A–B ≈ 120 Ω ohne Brücke). Die Stiftleiste „B · A“ bzw. S1-1 schaltet ihn nicht zu; mit S1-1 EIN wurden ≈ 1 Ω zwischen A und B gemessen. Ob das wirklich ein Kurzschluss des Busses ist, ist noch nicht endgültig geklärt; bis dahin S1-1 immer aus lassen (oder die Drähte zur Stiftleiste abkneifen).
+- Prüfen ohne Strom: A–B ≈ 120 Ω (S1-1 aus); mit eingestecktem Bus und Bedienteil bzw. Ofenmodul entsprechend weniger (zwei Abschlüsse parallel ≈ 60 Ω).
+- Bias-Widerstände hat das Waveshare-Board keine. Ohne Ruhepegel liegt der Bus zwischen den Bytes bei ≈ 0 V Differenz; dann quittiert das Ofenmodul Rahmen mit 1A (Abbruch) und der ESP liest Störbytes (FE, FC, FF). Das alte Bedienteil bringt eigene Bias-Widerstände mit, deshalb tritt das nur auf, wenn der ESP allein Master ist. S1-2 und S1-3 daher im Master-Betrieb immer einschalten.
+- Modulpins vor dem ersten Einschalten nachmessen: VCC → 3V3, GND → GND, RO → D7, DI → D3, RSE → D2. Um einen Pin versetzt gesteckt, bricht die 3,3-V-Versorgung ein und der ESP startet ständig neu.
 - Step-down-Modul vor dem ersten Anschluss des XIAO auf 5,0 V einstellen; viele kommen mit 12 V oder mehr.
 - Stromaufnahme aus den 15 V etwa 40–60 mA. Einmal prüfen, dass die Spannung mit altem Bedienteil und ESP stabil bleibt.
 - Schalter 4 („nur mithören“, D10) braucht noch eine kleine Firmware-Änderung.
@@ -144,6 +145,8 @@ WEKA und Klein Elektronik geben das Protokoll nicht heraus; alles hier stammt au
 - Im Standby liefert der Ofen eine veraltete Temperatur (z. B. 38 oder 22 °C). Die Anzeige ist deshalb außerhalb einer Sitzung leer und in den ersten 8 s einer Sitzung ebenfalls.
 - Zum Ausschalten muss immer die vollständige Ausschaltfolge gesendet werden; einfach Schweigen lässt die Module zunächst im letzten Zustand.
 - Zwei Master am Bus stören sich. Ist das alte Bedienteil eingeschaltet, muss der ESP im Mithörmodus sein (Master-Betrieb aus).
+- Das Ofenmodul schaltet das Licht nur über den kompletten Licht-Block (08 = 02, 0A, 34 = 02). Ein einzelnes 0A im Zustand „Aus“ wird quittiert, aber nicht ausgeführt.
+- Der Bus braucht einen definierten Ruhepegel (Bias). Ohne Bias antwortet das Ofenmodul mit 1A (Abbruch) statt 06.
 
 ## Firmware (ESPHome)
 
@@ -154,7 +157,7 @@ Die Firmware `sauna-mqtt.yaml` mit `sauna_bus.h` und `sauna_ui.js` ist ein ESPHo
 | Phase | Name | Was passiert |
 | --- | --- | --- |
 | 4 | Aus | nach dem Booten und nach jeder Sitzung; nichts wird gesendet |
-| 0 | Standby | nur Licht-Block, Licht schaltbar |
+| 0 | Standby | nur Licht-Block, Licht schaltbar. „Licht an“ im Zustand Aus wechselt automatisch hierher; „Licht aus“ führt dann über die Ausschaltfolge zurück nach Aus |
 | 1 | Bereit | Module bereit, Fehlerregister werden gelesen |
 | 2 | Sitzung | Finnisch, Bio oder Dampfbad nach dem Zyklus oben |
 | 3 | Ausschalten | sendet einmal die Ausschaltfolge, dann Phase 4 |
@@ -223,6 +226,7 @@ Broker, Port, Benutzer, Passwort und Client-ID werden auf der ESPHome-Seite eing
 ### Symcon
 
 - Modul „Sauna“ aus dem Repository `TobiasBonhoeffer/SymconSauna` (Module Control). Die Instanz hängt an einem MQTT-Server bzw. -Client als Parent und bringt alle Variablen und die Kachel mit.
+- Verbindung: Die Variable „Verbindung“ steht auf „getrennt“, wenn länger als die eingestellte Zeit (Standard 180 s) kein Status vom ESP kommt; dazu eine Warnung im Meldungsprotokoll. Daran ein Ereignis für eine Benachrichtigung hängen.
 - Funktionen für Skripte: `SAUNA_Licht`, `SAUNA_Solltemperatur`, `SAUNA_Starten` (nur mit Freigabe), `SAUNA_Beenden`, `SAUNA_Strom`, `SAUNA_Prognose`.
 - Wandpanel-Akku: Variablen „Wandpanel Akku“, „lädt“, „Akkutemperatur“, „zu warm“ und „soll laden“. Unter „Steckdose des Ladepads“ die Schaltvariable der Steckdose eintragen, dann schaltet das Modul sie selbst.
 - Kostenprognose: Skript `docs/symcon/sauna_prognose.php` anlegen, oben die Variablen-IDs (PV-Leistung, PV-Prognose, Akkustand, Außentemperatur) und Preise eintragen, einmal ausführen. Es rechnet dann alle 10 min und schickt Ampel (0 grün … 100 rot), Euro-Betrag und Netzanteil an die Sauna.
@@ -274,6 +278,11 @@ Alle Dateien liegen im Repository TobiasBonhoeffer/SymconSauna (privat) und zus�
 | Umlaute in Symcon als „Â·“ | doppelte UTF-8-Wandlung, im Modul behoben |
 | Handy nicht erreichbar | WireGuard-Handshake prüfen: öffentlicher Schlüssel des Handys im Omada-Peer |
 | Fully startet nach dem Booten nicht | MIUI-Rechte: Autostart und Pop-up im Hintergrund |
+| „nicht alle Rahmen quittiert“, im Log `[bus] … Antwort 1A statt 06` oder Störbytes FE/FC/FF | kein Ruhepegel auf dem Bus: S1-2 und S1-3 einschalten |
+| „nicht alle Rahmen quittiert“ mit S1-1 EIN | S1-1 ausschalten (siehe Adapterplatine) |
+| Bedienteil zeigt Fehler, sobald die Platine dazwischen steckt | Kurzschluss auf der Platine (z. B. Weiß–Braun = 15 V auf B) oder RSE dauerhaft High; Bedienteil direkt am Ofen gegenprüfen, dann Platine durchmessen |
+| ESP nicht erreichbar, Omada zeigt ihn aber als verbunden | Access Point „Kellergang“ hing (verbunden, aber kein Datenverkehr): AP neu starten, Firmware aktualisiert am 31.12.2026; Symcon-Variable „Verbindung“ meldet das künftig |
+| ESP startet ständig neu, sobald das RS485-Modul steckt | Modul um einen Pin versetzt; Pinbelegung prüfen |
 | Heizrelais fällt nach ca. 6 s ab | Master spricht nicht (Kommunikation angehalten, Absturz); das ist der gewollte Modul-Watchdog |
 
 Offen bzw. noch zu testen:
@@ -286,5 +295,8 @@ Offen bzw. noch zu testen:
 - [ ] Einbau vor Ort: Handy im Panel, Kamerabuckel frei, Ladepad lädt durch die Brücke
 - [ ] Akkumeldung (Fully PLUS oder MacroDroid) einrichten, Steckdose in Symcon eintragen
 - [ ] Testen, ob das Mi 9 beim Anlegen von Strom am Ladepad selbst startet
-- [ ] Adapterplatine bauen; Firmware um den Schalter „Nur mithören“ erweitern
+- [x] Adapterplatine gebaut und in Betrieb (31.12.2026: Senden und Mithören funktionieren)
+- [ ] Firmware um den Schalter „Nur mithören“ (S1-4) erweitern
+- [ ] S1-1 klären: Gegentest mit S1-1 EIN (schließt er den Bus kurz?)
+- [ ] Beobachten, ob AP „Kellergang“ nach dem Firmware-Update stabil bleibt
 - [ ] Unbekannt: Bedeutung von Byte C1, Register 32 = FF, Zähler 28–2B bestätigen

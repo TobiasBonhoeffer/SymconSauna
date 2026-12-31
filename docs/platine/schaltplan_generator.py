@@ -120,9 +120,9 @@ dot(460, 430); dot(460, 530)
 sw_v(460, 430, 470, "S1-1")
 res_v(460, 470, 530, "R1", "120 Ω")
 add('<rect x="392" y="438" width="130" height="84" rx="6" fill="none" stroke="#1f5fb4" stroke-width="1.5" stroke-dasharray="5,4"/>')
-text(430, 700, "R1 sitzt auf dem Modul. S1-1 per zwei Drähten", 11, color="#1f5fb4")
-text(430, 715, "an dessen Jumper-Stiftleiste „B · A“ anschließen", 11, color="#1f5fb4")
-text(430, 730, "(oder dort Jumper / Drahtbrücke stecken).", 11, color="#1f5fb4")
+text(430, 700, "R1 sitzt auf dem Modul und ist fest aktiv.", 11, color="#b4451f")
+text(430, 715, "S1-1 immer AUS: mit EIN ≈ 1 Ω zwischen A und B", 11, color="#b4451f")
+text(430, 730, "gemessen (noch nicht endgültig geklärt).", 11, color="#b4451f")
 # S1-2 Bias A nach 3V3
 dot(540, 430)
 res_v(540, 330, 390, "R2", "680 Ω")
@@ -182,9 +182,9 @@ text(560, 852, "Tür zu = Kontakt zu = Low", 11, color="#555")
 tx, ty = 30, 720
 text(tx, ty, "S1 (4-fach DIP)", 14, weight="bold")
 rows = [("", "ESP ist Master", "Altes Bedienteil dran"),
-        ("S1-1  Abschluss 120 Ω", "EIN", "AUS"),
-        ("S1-2 + S1-3  Ruhepegel", "nur bei Lesefehlern", "AUS"),
-        ("S1-4  nur mithören", "AUS", "EIN")]
+        ("S1-1  (Abschluss)", "AUS", "AUS"),
+        ("S1-2 + S1-3  Ruhepegel", "EIN", "EIN (stört nicht)"),
+        ("S1-4  nur mithören", "egal (noch ohne Funktion)", "egal")]
 for i, r in enumerate(rows):
     y = ty + 24 + 22 * i
     w = "bold" if i == 0 else "normal"
@@ -192,7 +192,7 @@ for i, r in enumerate(rows):
     text(tx + 230, y, r[1], 12, "middle", w)
     text(tx + 370, y, r[2], 12, "middle", w)
 
-text(30, 912, "Am Waveshare-Modul nichts auslöten: Der 120 Ω wird über dessen Jumper-Stiftleiste „B · A“ geschaltet; Bias-Widerstände hat das Modul keine.", 12, color="#b4451f")
+text(30, 912, "Waveshare-Modul: 120 Ω fest aktiv, keine Bias-Widerstände – darum S1-2/S1-3 im Master-Betrieb EIN, S1-1 immer AUS (Stand 31.12.2026).", 12, color="#b4451f")
 text(30, 930, "Bus an die Schraubklemme des Moduls (links B, rechts A), nicht an die RJ11-Buchse. R4 hält RSE beim Booten auf Low = Empfang.", 12, color="#b4451f")
 text(30, 948, "Kondensatoren an Ein- und Ausgang sind auf beiden Modulen schon vorhanden.", 12, color="#555")
 
