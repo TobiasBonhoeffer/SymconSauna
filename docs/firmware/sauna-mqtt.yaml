@@ -265,6 +265,9 @@ globals:
   - id: phase            # 0 Standby, 1 Bereit, 2 Sitzung, 3 Ausschalten
     type: int
     initial_value: '4'
+  - id: licht_auto       # Standby wurde nur fürs Licht aktiviert (Licht aus -> wieder Aus)
+    type: bool
+    initial_value: 'false'
   - id: sitzung_start
     type: uint32_t
     initial_value: '0'
@@ -477,13 +480,21 @@ switch:
     turn_on_action:
       - lambda: |-
           id(licht_soll) = true;
-          if (!id(master).state || id(phase) == 4)
+          // Master-Betrieb: Das Ofenmodul schaltet das Licht nur mit dem kompletten Licht-Block
+          // (08=02, 0A, 34=02) wie vom Bedienteil -> aus "Aus" automatisch in Standby wechseln
+          if (id(master).state && id(phase) == 4) {
+            id(phase) = 0; id(licht_auto) = true;
+            ESP_LOGW("master", "Licht an -> Standby (Licht-Block)");
+          } else if (!id(master).state)
             { bool ok = false; for (int v = 0; v < 3 && !ok; v++) { ok = sbus::write_reg(id(saunabus), id(de_pin), 0x84, 0x0A, 0x02); if (!ok) delay(30); }
               ESP_LOGW("master", "Licht AN einmalig: %s", ok ? "ok" : "FEHLER (3 Versuche)"); }
     turn_off_action:
       - lambda: |-
           id(licht_soll) = false;
-          if (!id(master).state || id(phase) == 4)
+          if (id(master).state && id(phase) == 0 && id(licht_auto)) {
+            id(phase) = 3; id(licht_auto) = false;   // Ausschalt-Ablauf (Licht-Block mit 34=00), dann wieder Aus
+            ESP_LOGW("master", "Licht aus -> Ausschalten -> Aus");
+          } else if (!id(master).state || id(phase) == 4)
             { bool ok = false; for (int v = 0; v < 3 && !ok; v++) { ok = sbus::write_reg(id(saunabus), id(de_pin), 0x84, 0x0A, 0x00); if (!ok) delay(30); }
               ESP_LOGW("master", "Licht AUS einmalig: %s", ok ? "ok" : "FEHLER (3 Versuche)"); }
   - platform: template
@@ -692,14 +703,14 @@ button:
       - lambda: |-
           if (!id(master).state) { ESP_LOGW("master", "Erst Master-Betrieb einschalten"); return; }
           if (id(phase) == 2) { ESP_LOGW("master", "Erst Sitzung beenden"); return; }
-          id(phase) = 0; ESP_LOGW("master", "Phase -> Standby");
+          id(phase) = 0; id(licht_auto) = false; ESP_LOGW("master", "Phase -> Standby");
   - platform: template
     id: btn_bereit
     name: "Bereit"
     on_press:
       - lambda: |-
           if (!id(master).state) { ESP_LOGW("master", "Erst Master-Betrieb einschalten"); return; }
-          id(phase) = 1; ESP_LOGW("master", "Phase -> Bereit");
+          id(phase) = 1; id(licht_auto) = false; ESP_LOGW("master", "Phase -> Bereit");
   - platform: template
     id: btn_starten
     name: "Sitzung starten"
@@ -708,7 +719,7 @@ button:
           if (!id(master).state) { ESP_LOGW("master", "Erst Master-Betrieb einschalten"); return; }
           if (!id(start_erlaubt).state) { ESP_LOGW("master", "Start gesperrt: 'Start erlaubt' ist aus"); return; }
           if (id(tuer).state) { ESP_LOGW("master", "Start gesperrt: Tür ist offen"); return; }
-          id(phase) = 2; id(sitzung_start) = millis();
+          id(phase) = 2; id(licht_auto) = false; id(sitzung_start) = millis();
           id(energie_wh) = 0; id(kosten_ct) = 0;
           id(start_erlaubt).turn_off();   // jede Freigabe erlaubt genau einen Start
           ESP_LOGW("master", "Sitzung gestartet, Soll %d °C, Dauer %d min - Freigabe verbraucht", id(soll_temp), id(max_min));
