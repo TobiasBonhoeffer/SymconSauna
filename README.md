@@ -41,3 +41,10 @@ In der Instanz drei Preise in ct/kWh eintragen (Solar, Batterie, Netz). Das Modu
 den passenden Preis an die Sauna. Welche Quelle gilt, bestimmt die Variable „Strom-Quelle“:
 fest Solar/Batterie/Netz oder „Automatisch“. Automatisch heißt: „Solar“ ab der eingestellten PV-Leistung,
 sonst „Batterie“ ab dem eingestellten Akkustand, sonst „Netz“ (PV- und Akku-Variable optional).
+
+## Verbindungsüberwachung
+
+Die Variable „Verbindung“ zeigt, ob der ESP erreichbar ist. Er schickt seinen Status mindestens einmal pro
+Minute; kommt länger als die eingestellte Zeit (Standard 180 s) nichts, springt sie auf „getrennt“ und es
+erscheint eine Warnung im Meldungsprotokoll. Mit dem nächsten Status steht sie wieder auf „verbunden“.
+An die Variable lässt sich ein Ereignis für eine Benachrichtigung hängen.

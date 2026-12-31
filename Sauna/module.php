@@ -76,6 +76,9 @@ class Sauna extends IPSModule
         $this->RegisterPropertyInteger('VarAkku', 0);          // Akkustand in %
         $this->RegisterPropertyInteger('AkkuSchwelle', 30);    // ab diesem Akkustand gilt „Batterie“
         $this->RegisterTimer('StromTimer', 0, 'SAUNA_StromSenden($_IPS[\'TARGET\']);');
+        // Verbindungsüberwachung: der ESP schickt seinen Status mindestens einmal pro Minute
+        $this->RegisterPropertyInteger('Timeout', 180);        // Sekunden ohne Status -> „getrennt“
+        $this->RegisterTimer('VerbindungTimer', 0, 'SAUNA_VerbindungPruefen($_IPS[\'TARGET\']);');
         $this->RegisterAttributeString('Favoriten', '[{"modus":0,"soll":90,"dauer":60},{"modus":0,"soll":75,"dauer":90},{"modus":1,"soll":60,"dauer":60,"feuchte":3},null]');
         // eigene Kachel in der Kachel-Visualisierung (HTML-SDK)
         $this->SetVisualizationType(1);
@@ -161,6 +164,19 @@ class Sauna extends IPSModule
         $this->EnableAction('quelle_wahl');
         $this->SetTimerInterval('StromTimer', 600 * 1000);
 
+        // Verbindung zum ESP (wird bei jedem Status auf „verbunden“ gesetzt, nach Timeout auf „getrennt“)
+        if (!IPS_VariableProfileExists('Sauna.Verbindung')) {
+            IPS_CreateVariableProfile('Sauna.Verbindung', 0);
+        }
+        IPS_SetVariableProfileIcon('Sauna.Verbindung', 'Network');
+        IPS_SetVariableProfileAssociation('Sauna.Verbindung', false, 'getrennt', '', 0xE04030);
+        IPS_SetVariableProfileAssociation('Sauna.Verbindung', true, 'verbunden', '', 0x30A050);
+        $this->RegisterVariableBoolean('verbindung', 'Verbindung', 'Sauna.Verbindung', 46);
+        if ($this->GetBuffer('lastRx') === '') {
+            $this->SetBuffer('lastRx', (string) time());   // nach dem Start erst die Frist abwarten
+        }
+        $this->SetTimerInterval('VerbindungTimer', 30 * 1000);
+
         // nur Nachrichten zu unserem Präfix empfangen (Schrägstrich ggf. als \/ maskiert)
         $prefix = preg_quote(trim($this->ReadPropertyString('Topic'), '/'));
         $this->SetReceiveDataFilter('.*"Topic":"' . $prefix . '(\\\\)?\/state".*');
@@ -203,6 +219,11 @@ class Sauna extends IPSModule
             return '';
         }
         $this->SendDebug('Empfang', json_encode($werte), 0);
+        $this->SetBuffer('lastRx', (string) time());
+        if (!$this->GetValue('verbindung')) {
+            $this->SetValue('verbindung', true);
+            $this->LogMessage('Sauna: Verbindung zum ESP wieder da', KL_NOTIFY);
+        }
         if (isset($werte['favoriten']) && is_array($werte['favoriten'])) {
             $this->SetBuffer('favoriten', json_encode($werte['favoriten']));
         }
@@ -339,6 +360,15 @@ class Sauna extends IPSModule
     }
 
     // Kostenprognose (aus dem Prognose-Skript): Ampel 0 (grün) … 100 (rot)
+    public function VerbindungPruefen()
+    {
+        $seit = time() - (int) $this->GetBuffer('lastRx');
+        if ($seit > max(90, $this->ReadPropertyInteger('Timeout')) && $this->GetValue('verbindung')) {
+            $this->SetValue('verbindung', false);
+            $this->LogMessage('Sauna: seit ' . $seit . ' s kein Status vom ESP – Verbindung getrennt', KL_WARNING);
+        }
+    }
+
     public function Prognose(int $Ampel, float $KostenEur, int $NetzProzent, string $Hinweis)
     {
         $this->senden(['ampel' => max(0, min(100, $Ampel)), 'prognose_eur' => round($KostenEur, 2),

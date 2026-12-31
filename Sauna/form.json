@@ -15,6 +15,13 @@
             "caption": "Steckdose des Ladepads (optional): wird nach „Wandpanel soll laden“ geschaltet"
         },
         {
+            "type": "NumberSpinner",
+            "name": "Timeout",
+            "caption": "„Verbindung“ meldet getrennt nach (Sekunden ohne Status vom ESP)",
+            "minimum": 90,
+            "suffix": " s"
+        },
+        {
             "type": "ExpansionPanel",
             "caption": "Strompreise (werden alle 10 Minuten an die Sauna geschickt)",
             "items": [
