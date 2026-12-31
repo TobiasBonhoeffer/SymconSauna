@@ -45,14 +45,45 @@ inline bool send_acked(U *u, D *de, uint8_t b, bool mark) {
   return wait_byte(u, 20000, &r) && r == 0x06;
 }
 
+// Diagnose: Byte senden, Antwort zurückgeben (-1 = keine Antwort innerhalb 20 ms)
+template <typename U, typename D>
+inline int send_answer(U *u, D *de, uint8_t b, bool mark) {
+  uint8_t r;
+  send_byte(u, de, b, mark);
+  if (!wait_byte(u, 20000, &r)) return -1;
+  return r;
+}
+
+// Diagnose-Meldung, wenn ein Byte nicht mit 06 quittiert wurde
+template <typename U>
+inline void log_fehler(U *u, const char *art, uint8_t addr, uint8_t reg, int idx, uint8_t b, int r) {
+  // was danach noch kommt (max. 6 Bytes in 3 ms), hilft bei der Deutung
+  char rest[32]; int p = 0; uint8_t x;
+  uint32_t t = esphome::micros();
+  while (esphome::micros() - t < 3000 && p < 26) {
+    if (u->available() && u->read_byte(&x)) p += snprintf(rest + p, sizeof(rest) - p, " %02X", x);
+  }
+  rest[p] = 0;
+  if (r < 0)
+    ESP_LOGW("bus", "%s %02X/%02X: Byte %d (%02X) keine Antwort%s%s", art, addr, reg, idx, b,
+             p ? ", danach:" : "", rest);
+  else
+    ESP_LOGW("bus", "%s %02X/%02X: Byte %d (%02X) Antwort %02X statt 06%s%s%s", art, addr, reg, idx, b, r,
+             r == b ? " (Echo des eigenen Bytes!)" : "", p ? ", danach:" : "", rest);
+}
+
 // Register schreiben: [addr 0C 02 reg 0F val 80]
 template <typename U, typename D>
 inline bool write_reg(U *u, D *de, uint8_t addr, uint8_t reg, uint8_t val) {
   uint8_t b;
   while (u->available()) u->read_byte(&b);
-  bool ok = send_acked(u, de, addr, true) && send_acked(u, de, 0x0C, true) &&
-            send_acked(u, de, 0x02, false) && send_acked(u, de, reg, false) &&
-            send_acked(u, de, 0x0F, true) && send_acked(u, de, val, false);
+  const uint8_t seq[6] = {addr, 0x0C, 0x02, reg, 0x0F, val};
+  const bool mk[6] = {true, true, false, false, true, false};
+  bool ok = true;
+  for (int i = 0; i < 6; i++) {
+    int r = send_answer(u, de, seq[i], mk[i]);
+    if (r != 0x06) { log_fehler(u, "Schreiben", addr, reg, i + 1, seq[i], r); ok = false; break; }
+  }
   if (ok) send_byte(u, de, 0x80, true);
   restore(u);
   return ok;
@@ -64,14 +95,22 @@ template <typename U, typename D>
 inline int read_reg(U *u, D *de, uint8_t addr, uint8_t reg) {
   uint8_t b;
   while (u->available()) u->read_byte(&b);
-  bool ok = send_acked(u, de, addr, true) && send_acked(u, de, 0x0C, true) &&
-            send_acked(u, de, 0x02, false) && send_acked(u, de, reg, false) &&
-            send_acked(u, de, 0x0E, true);
+  const uint8_t seq[5] = {addr, 0x0C, 0x02, reg, 0x0E};
+  const bool mk[5] = {true, true, false, false, true};
+  bool ok = true;
+  for (int i = 0; i < 5; i++) {
+    int r = send_answer(u, de, seq[i], mk[i]);
+    if (r != 0x06) { log_fehler(u, "Lesen", addr, reg, i + 1, seq[i], r); ok = false; break; }
+  }
   int val = -1;
-  if (ok && wait_byte(u, 20000, &b)) {
-    val = b;
-    send_byte(u, de, 0x06, true);   // Wert quittieren
-    send_byte(u, de, 0x80, true);   // Rahmenende
+  if (ok) {
+    if (wait_byte(u, 20000, &b)) {
+      val = b;
+      send_byte(u, de, 0x06, true);   // Wert quittieren
+      send_byte(u, de, 0x80, true);   // Rahmenende
+    } else {
+      ESP_LOGW("bus", "Lesen %02X/%02X: kein Wert vom Modul", addr, reg);
+    }
   }
   restore(u);
   return val;
