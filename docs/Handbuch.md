@@ -164,6 +164,7 @@ Die Firmware `sauna-mqtt.yaml` mit `sauna_bus.h` und `sauna_ui.js` ist ein ESPHo
 
 ### Sicherheit
 
+- Am Panel an der Sauna (mit Schlüssel) startet „Sitzung starten“ direkt, ohne Freigabe – vorausgesetzt, die Tür ist zu und der Master-Betrieb an. Aus der Ferne (Weboberfläche ohne Schlüssel, Symcon) geht ein Start nur mit Fernstart-Freigabe.
 - Fernstart nur nach Freigabe am Panel an der Sauna. Das Panel weist sich mit dem Schlüssel aus `panel_key` aus (Aufruf `http://<IP>/?panel=<Schlüssel>`, ohne spitze Klammern).
 - Die Freigabe gilt unbegrenzt, bis die Tür geöffnet wird oder eine Sitzung startet (dann ist sie verbraucht).
 - Bei offener Tür wird die Freigabe abgelehnt; der Toast am Panel nennt den Grund.
