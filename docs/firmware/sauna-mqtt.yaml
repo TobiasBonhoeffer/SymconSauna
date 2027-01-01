@@ -726,7 +726,9 @@ button:
       - lambda: |-
           if (!id(master).state) { ESP_LOGW("master", "Erst Master-Betrieb einschalten"); return; }
           if (!id(start_erlaubt).state && !id(start_lokal)) { ESP_LOGW("master", "Start gesperrt: keine Fernstart-Freigabe (Start am Panel geht direkt)"); return; }
-          if (id(tuer).state) { ESP_LOGW("master", "Start gesperrt: Tür ist offen"); return; }
+          // Tür offen: Fernstart gesperrt; am Panel an der Sauna (jemand steht davor) erlaubt, nur mit Hinweis
+          if (id(tuer).state && !id(start_lokal)) { ESP_LOGW("master", "Start gesperrt: Tür ist offen"); return; }
+          if (id(tuer).state) ESP_LOGW("master", "Start am Panel trotz offener Tür (Türkontakt prüfen)");
           id(phase) = 2; id(licht_auto) = false; id(sitzung_start) = millis();
           id(energie_wh) = 0; id(kosten_ct) = 0;
           id(start_erlaubt).turn_off();   // jede Freigabe erlaubt genau einen Start
